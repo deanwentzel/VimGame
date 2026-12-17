@@ -101,6 +101,11 @@ export interface VimState {
   insert: InsertSession | null;
   /** Characters overwritten in Replace mode (for <BS>). */
   replaced: (string | null)[];
+  /** Macro recording: the register being recorded into ("a"; uppercase appends), else null. */
+  recording?: string | null;
+  recordBuf?: string[];
+  /** Register of the last macro run, for @@. */
+  lastMacro?: string | null;
 }
 
 export interface InsertSession {
@@ -206,6 +211,8 @@ export interface Task {
   savedText?: string;
   /** Vim profile for this task (default lazyvim). */
   profile?: "lazyvim" | "neovim";
+  /** File name shown in the status line; its extension picks the comment style for gc. */
+  filename?: string;
 }
 
 // LazyVim workspace tasks (§9.5)
@@ -387,7 +394,7 @@ export interface Progress {
 export interface VimSession {
   id: string;
   createdAt: number;
-  kind: "vim-test" | "drill" | "mixed" | "weak" | "daily" | "game";
+  kind: "vim-test" | "drill" | "mixed" | "weak" | "daily" | "game" | "quiz";
   variant: string;
   score: number;
   tasks: number;

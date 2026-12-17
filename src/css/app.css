@@ -380,3 +380,4 @@ svg.chart .bar { fill: var(--accent); }
 .reduced-motion .demo-fill { transition: none; }
 .demo-time { font-size: 0.85rem; white-space: nowrap; }
 .demo-keys kbd { cursor: pointer; }
+.quiz-opt { justify-content: flex-start; text-align: left; font-family: var(--mono); }

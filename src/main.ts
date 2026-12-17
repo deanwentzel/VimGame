@@ -22,6 +22,7 @@ route(/^\/practice\/typing$/, () => import("./pages/typing"));
 route(/^\/practice\/vimtest$/, () => import("./pages/vimtest"));
 route(/^\/practice\/drill$/, () => import("./pages/drill"));
 route(/^\/practice\/mixed$/, () => import("./pages/mixed"));
+route(/^\/practice\/quiz$/, () => import("./pages/quiz"));
 route(/^\/practice\/sandbox$/, () => import("./pages/sandbox"));
 route(/^\/practice\/weak$/, () => import("./pages/weak"));
 route(/^\/practice\/workspace$/, () => import("./pages/workspace"));

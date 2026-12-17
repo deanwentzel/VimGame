@@ -4,6 +4,7 @@ import type { Pos, VimState } from "../types";
 import { textBetween, deleteBetween, insertAt, firstNonBlank, indentLen, clampPos } from "./buffer";
 import { writeRegister, readRegister } from "./registers";
 import { colFor } from "./motions";
+import { surroundPair } from "./surround";
 
 export type OpRange =
   | { type: "char"; a: Pos; b: Pos; start: Pos; bigDelete?: boolean }
@@ -131,6 +132,25 @@ export function applyOperator(state: VimState, op: string, r: OpRange, reg: stri
       state.cursor = { line: l1, col: colFor(lines[l1] ?? "", opt.oldCurswant, false) };
       return {};
     }
+    default: {
+      if (!op.startsWith("gsa")) break;
+      const pair = surroundPair(op.slice(3));
+      if (!pair || r.type === "block") return { error: true };
+      const a = r.type === "char" ? r.a : { line: r.l1, col: 0 };
+      const b = r.type === "char" ? r.b : { line: r.l2, col: (lines[r.l2] ?? "").length };
+      insertAt(lines, b, [pair[1]]);
+      insertAt(lines, a, [pair[0]]);
+      state.cursor = { ...a };
+      return {};
+    }
+    case "gc": {
+      const l1 = r.type === "char" ? r.a.line : r.l1;
+      let l2 = r.type === "char" ? r.b.line : r.l2;
+      if (r.type === "char" && r.b.col === 0 && r.b.line > r.a.line) l2 = r.b.line - 1;
+      toggleComment(lines, l1, l2, state.filename);
+      state.cursor = { line: l1, col: colFor(lines[l1] ?? "", opt.oldCurswant, false) };
+      return {};
+    }
     case "g~": case "gu": case "gU": case "~": case "u": case "U": {
       if (r.type === "char") {
         const t = textBetween(lines, r.a, r.b).map((s) => caseChange(op, s));
@@ -229,4 +249,43 @@ export function joinLinesCmd(state: VimState, startLine: number, count: number, 
   lines.splice(startLine, last - startLine + 1, cur);
   state.cursor = { line: startLine, col: Math.max(0, Math.min(col, cur.length - 1)) };
   return true;
+}
+
+// ───────────── comments (gc, Neovim 0.10+ built-in, which LazyVim uses) ─────────────
+
+/** Comment prefix and suffix for a file, from its extension ("// " when unknown). */
+export function commentParts(filename: string): [string, string] {
+  const ext = (filename.split(".").pop() ?? "").toLowerCase();
+  if (["py", "sh", "bash", "zsh", "fish", "rb", "yaml", "yml", "toml", "conf", "r", "pl", "ex", "exs", "nix", "env"].includes(ext)) return ["# ", ""];
+  if (["lua", "sql", "hs"].includes(ext)) return ["-- ", ""];
+  if (["html", "xml", "md", "vue", "svg"].includes(ext)) return ["<!-- ", " -->"];
+  if (ext === "css") return ["/* ", " */"];
+  if (ext === "vim") return ["\" ", ""];
+  return ["// ", ""];
+}
+
+/**
+ * Toggle comments on lines l1..l2 like Neovim's gc: if every non-blank line is already commented,
+ * uncomment them; otherwise comment them all at the smallest indent. Blank lines are left alone.
+ */
+export function toggleComment(lines: string[], l1: number, l2: number, filename: string): void {
+  const [pre, post] = commentParts(filename);
+  const preT = pre.trim(), postT = post.trim();
+  const idx: number[] = [];
+  for (let l = l1; l <= l2; l++) if ((lines[l] ?? "").trim()) idx.push(l);
+  if (!idx.length) return;
+  const commented = (t: string) => { const s = t.trim(); return s.startsWith(preT) && (!postT || s.endsWith(postT)); };
+  if (idx.every((l) => commented(lines[l]!))) {
+    for (const l of idx) {
+      const t = lines[l]!;
+      const ind = indentLen(t);
+      let rest = t.slice(ind + preT.length);
+      if (rest.startsWith(" ")) rest = rest.slice(1);
+      if (postT) { rest = rest.trimEnd(); rest = rest.slice(0, rest.length - postT.length); if (rest.endsWith(" ")) rest = rest.slice(0, -1); }
+      lines[l] = t.slice(0, ind) + rest;
+    }
+    return;
+  }
+  const ind = Math.min(...idx.map((l) => indentLen(lines[l]!)));
+  for (const l of idx) { const t = lines[l]!; lines[l] = t.slice(0, ind) + pre + t.slice(ind) + post; }
 }

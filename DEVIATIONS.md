@@ -6,8 +6,20 @@ hand from Neovim/LazyVim behaviour (Neovim is not installed in the build contain
 optional headless-nvim golden check was not run).
 
 ## Not simulated
-- Flash (`s`/`S` in LazyVim), macros, marks, jump list, folds, `:g`/`:v`, `gc` commenting,
+- Flash (`s`/`S` in LazyVim), marks, jump list, folds, `:g`/`:v`,
   visual-block `I`/`A`/`c`, `:s///c` confirm: each shows a "not simulated yet" message.
+- mini.ai (LazyVim profile): `a` argument, `q` quote, `b` bracket, `u`/`U` function call, `g`
+  buffer, `d` digits, `e` word part, and look-ahead for brackets. The treesitter objects
+  (`if`/`af`, `ic`/`ac`, `io`/`ao`) are not simulated; counts on the new objects are ignored;
+  look-ahead only searches the current line.
+- `gc` commenting picks the comment style from the file extension (no treesitter, so no mixed
+  languages in one file). Blank lines are left alone, as in Neovim.
+- mini.surround: `gsa`, `gsd`, `gsr` with brackets, quotes and any punctuation. Not simulated:
+  tags (`t`), function calls (`f`), interactive input (`?`), `gsf`/`gsF`/`gsh`/`gsn`. Pairs are
+  found on flat text (an escaped quote is skipped, but strings inside comments aren't special).
+- Macros: `q{reg}`, `@{reg}`, `@@`, counts and recursion. A key that fails (rings the bell) stops the
+  whole run, like Vim. `@:` and editing a macro by pasting and re-yanking its register as text
+  aren't supported (the register stores the key notation, e.g. `<Esc>`, not raw bytes).
 - Sentence motions `(` `)`; `is`/`as` are a simplified single-line version.
 - `'` and `` ` `` marks other than `'<` `'>` in ex ranges.
 

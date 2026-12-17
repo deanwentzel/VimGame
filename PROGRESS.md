@@ -75,3 +75,6 @@ each game → stats → settings export/import.
   448 tests passing.
 - 2026-12-17: games Jump Hunt, Search & Rescue, Object Drop, Register Juggler, Dot Golf; counts
   and w/b in Bug Hunt; achievements for them. 12 games in total. 456 tests passing.
+- 2026-12-17: lessons for registers, case and numbers, commenting (`gcc`/`gc`), mini.ai text
+  objects, mini.surround (`gsa`/`gsd`/`gsr`) and macros (`q`/`@`/`@@`), each simulated in the
+  engine; Track 8 "Real-world edits" (5 lessons); "Which command?" quiz. 538 tests passing.

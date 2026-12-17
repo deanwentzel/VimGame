@@ -9,7 +9,7 @@ export const ACTIVITY_LABEL: Record<Activity, string> = { lessons: "Lessons", ty
 export function activityArea(path: string): Activity | null {
   if (/^\/lessons\/[\w-]+\/[\w-]+$/.test(path)) return "lessons";
   if (path === "/practice/typing") return "typing";
-  if (/^\/practice\/(vimtest|drill|mixed|weak|sandbox|workspace)$/.test(path)) return "vim";
+  if (/^\/practice\/(vimtest|drill|mixed|quiz|weak|sandbox|workspace)$/.test(path)) return "vim";
   if (/^\/games\/[\w-]+$/.test(path)) return "games";
   return null;
 }

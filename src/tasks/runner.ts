@@ -15,7 +15,7 @@ export interface RunOpts {
 export function taskState(task: Task, o: RunOpts): VimState {
   const profile = task.profile ?? "lazyvim";
   const opts: Partial<VimOptions> = { ...defaultOptions(profile), ...o.overrides, profile, autopairs: task.autopairs ?? o.autopairs };
-  const st = createState(task.start.text, opts, task.start.cursor);
+  const st = createState(task.start.text, opts, task.start.cursor, task.filename);
   if (task.startModified) {
     st.savedLines = (task.savedText ?? "").split("\n");
     st.modified = !linesEqual(st.lines, st.savedLines);

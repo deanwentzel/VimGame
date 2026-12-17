@@ -71,4 +71,33 @@ const tasks: Task[] = [];
   t("Empty both function bodies.", "function a() {\n  one();\n}\nfunction b() {\n  tw¤o();\n}", "function a() {\n}\nfunction b() {\n}", "di{ggj.", ["di{ in one, move inside the other, repeat.", "di{ggj."]);
 }
 
+// t5-l6 LazyVim (mini.ai) text objects
+{
+  const t = lesson(tasks, "t5-l6");
+  t("Delete the second argument (with its comma).", "draw(x, ¤y, color)", "draw(x, color)", "daa", ["aa is an argument plus its separator.", "daa"]);
+  t("Delete the last argument.", "send(msg, ¤retries)", "send(msg)", "daa", ["On the last argument, aa takes the comma before it.", "daa"]);
+  t("Change \"guest\" to \"admin\".", "¤login(\"guest\", pw)", "login(\"admin\", pw)", ["ciqadmin<Esc>", "ci\"admin<Esc>"], ["ciq changes inside the next quotes, whatever kind.", "ciqadmin<Esc>"]);
+  t("Change the middle list item to 5.", "xs = [1, ¤2, 3]", "xs = [1, 5, 3]", ["cia5<Esc>", "r5"], ["cia changes one item.", "cia5<Esc>"]);
+  t("Empty the string, whatever its quotes.", "¤msg = `hello`", "msg = ``", "diq", ["q is any quote and looks ahead on the line.", "diq"]);
+  t("Empty the innermost brackets around the cursor.", "grid[(¤row + 1)]", "grid[()]", "dib", ["b is any bracket; the innermost wins.", "dib"]);
+  t("Remove the whole max(...) call.", "¤total = max(a, b) + 1", "total =  + 1", "dau", ["u is a function call; au includes the name.", "dau"]);
+  t("Change the port number to 9000.", "¤port = 8080", "port = 9000", ["cid9000<Esc>", "wwcw9000<Esc>"], ["d is a number; it looks ahead too.", "cid9000<Esc>"]);
+  t("Rename the User part of getUserName to Account.", "get¤UserName", "getAccountName", "cieAccount<Esc>", ["e is one part of a camelCase name.", "cieAccount<Esc>"]);
+  t("Change the arguments of the call to x.", "¤print(a, b)", "print(x)", ["ciux<Esc>", "ci(x<Esc>"], ["iu is inside the function call's parentheses.", "ciux<Esc>"]);
+}
+
+// t5-l7 surround (mini.surround)
+{
+  const t = lesson(tasks, "t5-l7");
+  t("Put double quotes around the word.", "name = ¤admin", "name = \"admin\"", "gsaiw\"", ["gsa, a text object, then the character.", "gsaiw\""]);
+  t("Wrap everything after the = in parentheses (no spaces).", "x = ¤a + b", "x = (a + b)", ["gsa$)", "C(a + b)<Esc>"], ["A closing ) adds no spaces.", "gsa$)"], { autopairs: false });
+  t("Remove the quotes around \"hi\".", "say(\"¤hi\")", "say(hi)", "gsd\"", ["gsd plus the character to delete.", "gsd\""]);
+  t("Remove the brackets but keep the list items.", "[¤1, 2, 3]", "1, 2, 3", "gsd]", ["gsd] deletes the pair.", "gsd]"]);
+  t("Swap the single quotes for double quotes.", "title = '¤Vim'", "title = \"Vim\"", "gsr'\"", ["gsr, the old character, the new one.", "gsr'\""]);
+  t("Change the parentheses to square brackets.", "items(¤0)", "items[0]", "gsr)]", ["Closing characters, no spaces.", "gsr)]"]);
+  t("Add spaced braces around the word.", "¤value", "{ value }", "gsaiw{", ["An opening { adds spaces inside.", "gsaiw{"]);
+  t("Make both words bold with *, using dot for the second.", "¤red blue", "*red* *blue*", "gsaiw*W.", ["After gsa the cursor is on the new *, so W gets to the next word.", "gsaiw*W."]);
+  t("Remove the quotes from the start of the line (they're found ahead).", "¤msg = 'hello'", "msg = hello", ["gsd'", "gsdq"], ["The pair doesn't have to be around the cursor.", "gsd'"]);
+}
+
 export default tasks;

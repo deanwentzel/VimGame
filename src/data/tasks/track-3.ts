@@ -102,4 +102,32 @@ const tasks: Task[] = [];
   t("Append an empty block and leave it for later.", "if (ok) ¤", "if (ok) {}", "A{}<Esc>", ["Type both braces; the second moves over the auto-inserted one.", "A{}<Esc>"], ap);
 }
 
+// t3-l8 case and numbers
+{
+  const t = lesson(tasks, "t3-l8");
+  t("Make the constant name uppercase.", "const ¤max_size = 10", "const MAX_SIZE = 10", "gUiw", ["gU is an operator; iw is the word.", "gUiw"]);
+  t("Lowercase the whole line.", "¤HELLO World", "hello world", "guu", ["Double the operator for the line, like dd.", "guu"]);
+  t("Toggle the case of the word.", "¤vIM", "Vim", "g~iw", ["g~ toggles every letter.", "g~iw"]);
+  t("Uppercase from the cursor to the end of the line.", "status: ¤ok", "status: OK", "gU$", ["Any motion works after gU.", "gU$"]);
+  t("Uppercase the first two words.", "¤get user name", "GET USER name", ["gU2w", "gUe.w."], ["gU with a count motion: 2w.", "gU2w"]);
+  t("Increase the port by one.", "¤port = 8080", "port = 8081", "<C-a>", ["Ctrl-a finds the next number on the line.", "<C-a>"]);
+  t("Add 5 to the retries.", "retries = ¤3", "retries = 8", "5<C-a>", ["A count before Ctrl-a adds that much.", "5<C-a>"]);
+  t("Decrease the version by one.", "¤version: 10", "version: 9", "<C-x>", ["Ctrl-x subtracts.", "<C-x>"]);
+  t("Bump the second number only.", "¤a = 1, b = 1", "a = 1, b = 2", ["$<C-a>", "f,<C-a>"], ["Move past the first number, then Ctrl-a.", "$<C-a>"]);
+}
+
+// t3-l9 commenting
+{
+  const t = lesson(tasks, "t3-l9");
+  const js = { filename: "app.js" }, py = { filename: "main.py" }, lua = { filename: "init.lua" };
+  t("Comment out the debug line.", "save();\n¤debug(data);\nexit();", "save();\n// debug(data);\nexit();", "gcc", ["gcc toggles a comment.", "gcc"], js);
+  t("Uncomment the line.", "¤// retry(3);", "retry(3);", "gcc", ["The same key uncomments.", "gcc"], js);
+  t("Comment out the two log lines.", "run();\n¤log(a);\nlog(b);", "run();\n// log(a);\n// log(b);", ["gcj", "2gcc", "gccj."], ["gc is an operator: gcj covers this line and the next.", "gcj"], js);
+  t("Comment out the whole function (it's a paragraph).", "def ¤add(a, b):\n    return a + b\n\nprint(add(1, 2))", "# def add(a, b):\n#     return a + b\n\nprint(add(1, 2))", ["gcip", "gcj"], ["Python files use #. ip is the paragraph.", "gcip"], py);
+  t("Comment out the option in this Lua config.", "vim.opt.number = true\n¤vim.opt.wrap = false", "vim.opt.number = true\n-- vim.opt.wrap = false", "gcc", ["Lua comments start with --.", "gcc"], lua);
+  t("Comment out the two lines inside the block (keep their indent).", "if (ok) {\n  ¤a();\n  b();\n}", "if (ok) {\n  // a();\n  // b();\n}", ["gcj", "Vjgc"], ["The comment goes at the indent.", "gcj"], js);
+  t("Uncomment the whole block.", "¤// x = 1;\n// y = 2;\n// z = 3;", "x = 1;\ny = 2;\nz = 3;", ["gcip", "3gcc", "gc2j"], ["All lines are commented, so gc uncomments them.", "gcip"], js);
+  t("Comment the first line, then repeat it on the third with dot.", "¤a();\nb();\nc();", "// a();\nb();\n// c();", "gccjj.", [". repeats the last change.", "gccjj."], js);
+}
+
 export default tasks;

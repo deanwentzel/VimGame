@@ -72,7 +72,7 @@ export function objDrop(ctx: GameCtx): () => void {
   });
   const help = h("p", { class: "dim", style: "margin:0.4rem 0.6rem" }, "Text objects: ", keycaps("i("), " ", keycaps("a("), " ", keycaps("i["), " ", keycaps("i{"), " ",
     keycaps("i\""), " ", keycaps("a\""), " ", keycaps("it"), " ", keycaps("at"), " after ", keycaps("d"), " or ", keycaps("c"),
-    ". For brackets and tags the cursor must be inside; for quotes it can be before them on the line.");
+    ". The cursor can be anywhere on the line: LazyVim's text objects use the next pair when you're not inside one.");
   const area = h("div", { class: "game-area" }, hud, meter, h("div", { style: "padding:0.6rem" }, ed.el), help);
 
   const setLines = (lines: string[], cursor: { line: number; col: number }) => {

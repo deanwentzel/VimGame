@@ -57,4 +57,17 @@ const tasks: Task[] = [];
   t("Indent the two lines twice (LazyVim keeps the selection after >).", "¤a\nb", "    a\n    b", ["Vj>><Esc>", "2>>."], ["Press > twice while the lines are selected.", "Vj>><Esc>"]);
 }
 
+// t4-l5 registers
+{
+  const t = lesson(tasks, "t4-l5");
+  t("Yank this line into register a.", "¤config = 1", "config = 1", "\"ayy", ["Prefix the yank with \"a.", "\"ayy"], { goalRegisters: { a: "config = 1" } });
+  t("Yank the first line into register a, then paste it from a at the end of the file.", "¤header\nbody", "header\nbody\nheader", "\"ayyG\"ap", ["\"ayy, G, then \"ap.", "\"ayyG\"ap"], { goalRegisters: { a: "header" } });
+  t("Put beta then alpha below \"end\", using a register for each.", "¤alpha\nbeta\nend", "alpha\nbeta\nend\nbeta\nalpha", "\"ayyj\"byyG\"bp\"ap", ["Yank alpha into a and beta into b, then paste b and a at the end.", "\"ayyj\"byyG\"bp\"ap"]);
+  t("Collect both TODO lines in register a (append with \"A), then paste them at the end.", "¤TODO one\ncode\nTODO two\nend", "TODO one\ncode\nTODO two\nend\nTODO one\nTODO two", "\"ayyjj\"AyyG\"ap", ["\"ayy on the first, \"Ayy on the second appends.", "\"ayyjj\"AyyG\"ap"]);
+  t("Copy the first line, delete the junk line, then paste your copy (not the junk).", "¤hello\njunk", "hello\nhello", ["yyjdd\"0p", "yyj\"_ddp"], ["The delete replaced your unnamed register, but \"0 still has the yank.", "yyjdd\"0p"]);
+  t("Delete the junk line without losing your copy, then paste the copy below \"end\".", "¤copy me\njunk\nend", "copy me\nend\ncopy me", ["yyj\"_ddp", "yyjdd\"0p"], ["\"_dd deletes into the black hole.", "yyj\"_ddp"]);
+  t("Delete the first two lines one at a time, then bring back the first one below \"end\".", "¤first\nsecond\nend", "end\nfirst", "dddd\"2p", ["Each dd shifts the older delete from \"1 to \"2.", "dddd\"2p"]);
+  t("Yank the word \"total\" into register t and paste it at the end of the second line.", "¤total = 5\nsum: ", "total = 5\nsum: total", "\"tyiwj$\"tp", ["\"tyiw, then move to the end of the next line and \"tp.", "\"tyiwj$\"tp"]);
+}
+
 export default tasks;

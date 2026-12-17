@@ -177,7 +177,7 @@ export class Editor {
       this.status.replaceChildren(
         h("span", { class: `ed-mode ${MODE_CLASS[mode] ?? ""}` }, label === "" ? "NORMAL" : label),
         h("span", { class: "ed-file" }, st.filename + (st.modified ? " [+]" : "")),
-        h("span", { class: "ed-pending" }, pend),
+        h("span", { class: "ed-pending" }, (st.recording ? `recording @${st.recording.toLowerCase()} ` : "") + pend),
         h("span", { class: "ed-pos" }, `${st.cursor.line + 1}:${st.cursor.col + 1}`),
       );
       if (st.commandType) {

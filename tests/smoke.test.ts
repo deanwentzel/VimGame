@@ -32,7 +32,7 @@ function key(target: unknown, k: string, o: { ctrlKey?: boolean; code?: string; 
 function typeText(target: unknown, s: string): void { for (const ch of s) key(target, ch === "\n" ? "Enter" : ch); }
 
 const ROUTES = ["/", "/lessons", "/lessons/t1/t1-l1", "/lessons/t3/t3-l2", "/lessons/t7/t7-l1", "/practice", "/practice/typing", "/practice/typing?symbols=1", "/practice/vimtest", "/practice/drill", "/practice/drill?cmd=dw", "/practice/drill?warmup=1", "/practice/drill?lesson=t2-l1",
-  "/practice/mixed", "/practice/sandbox", "/practice/weak", "/practice/workspace", "/games", "/games/shooter", "/games/shooter-vim", "/games/overflow", "/games/ghost", "/games/daily", "/games/snake", "/games/bughunt", "/games/jumphunt", "/games/objdrop", "/games/registers", "/games/dotgolf", "/games/search", "/games/nope",
+  "/practice/mixed", "/practice/quiz", "/practice/sandbox", "/practice/weak", "/practice/workspace", "/games", "/games/shooter", "/games/shooter-vim", "/games/overflow", "/games/ghost", "/games/daily", "/games/snake", "/games/bughunt", "/games/jumphunt", "/games/objdrop", "/games/registers", "/games/dotgolf", "/games/search", "/games/nope",
   "/cheatsheet", "/stats", "/settings", "/keyboard-check", "/validate"];
 
 test("every route mounts without errors", async () => {

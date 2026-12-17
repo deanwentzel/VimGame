@@ -6,8 +6,9 @@ import t4 from "./track-4";
 import t5 from "./track-5";
 import t6 from "./track-6";
 import t7 from "./track-7";
+import t8 from "./track-8";
 
-export const TASKS: Task[] = [...t1, ...t2, ...t3, ...t4, ...t5, ...t6];
+export const TASKS: Task[] = [...t1, ...t2, ...t3, ...t4, ...t5, ...t6, ...t8];
 
 export function tasksForLesson(lessonId: string): Task[] {
   return TASKS.filter((t) => t.lessonId === lessonId);

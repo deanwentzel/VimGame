@@ -49,7 +49,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "acc-100", icon: "🎯", title: "Clean run", desc: "Finish a typing test of 15 s or more with 100% accuracy.", check: (d) => bestWpm(d, 100) > 0 },
   { id: "tests-50", icon: "🔁", title: "Regular", desc: "Finish 50 typing tests.", check: (d) => d.stats.typing.length >= 50 },
   // vim practice and games
-  { id: "first-vimtest", icon: "✎", title: "Editor tested", desc: "Finish a Vim test or drill.", check: (d) => d.stats.vim.some((v) => v.kind === "vim-test" || v.kind === "drill") },
+  { id: "first-vimtest", icon: "✎", title: "Editor tested", desc: "Finish a Vim test or drill.", check: (d) => d.stats.vim.some((v) => v.kind === "vim-test" || v.kind === "drill" || v.kind === "quiz") },
   { id: "daily-1", icon: "📅", title: "Daily habit", desc: "Finish a daily challenge.", check: (d) => Object.values(d.stats.daily).some((x) => x.done) },
   { id: "daily-7", icon: "🗓", title: "Week of dailies", desc: "Finish the daily challenge 7 days in a row.", check: (d) => dailyStreakBest(d) >= 7 },
   { id: "games-5", icon: "🕹", title: "Arcade regular", desc: "Play 5 different games.", check: (d) => gamesPlayed(d) >= 5 },

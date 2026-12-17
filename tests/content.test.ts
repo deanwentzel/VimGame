@@ -14,7 +14,7 @@ test("lessons reference existing commands", () => {
   const missing: string[] = [];
   for (const l of ALL_LESSONS) for (const id of l.commandIds) if (!commandById(id)) missing.push(`${l.id}: ${id}`);
   assert.deepEqual(missing, []);
-  assert.equal(TRACKS.length, 7);
+  assert.equal(TRACKS.length, 8);
 });
 
 test("lesson examples and demos run in the engine", () => {

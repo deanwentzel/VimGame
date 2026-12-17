@@ -55,4 +55,16 @@ const tasks: Task[] = [];
   t("Turn the function calls into method calls on obj.", "¤init()\nrun()", "obj.init()\nobj.run()", ":%s/^/obj./<CR>", ["^ is the start of the line.", ":%s/^/obj./<CR>"]);
 }
 
+// t6-l5 macros
+{
+  const t = lesson(tasks, "t6-l5");
+  t("Turn each line into console.log(…); with a macro.", "¤log(a)\nlog(b)\nlog(c)", "console.log(a);\nconsole.log(b);\nconsole.log(c);", "qaIconsole.<Esc>A;<Esc>jq2@a", ["Record one line: I, A, then j. Play it on the other two.", "qaIconsole.<Esc>A;<Esc>jq2@a"]);
+  t("Quote each word and add a comma.", "¤red\ngreen\nblue", "\"red\",\n\"green\",\n\"blue\",", "qqI\"<Esc>A\",<Esc>jq2@q", ["Two changes per line: that's macro territory.", "qqI\"<Esc>A\",<Esc>jq2@q"]);
+  t("Make each line a key: value pair with a comma.", "¤alice 30\nbob 25\ncarol 41", "alice: 30,\nbob: 25,\ncarol: 41,", "qa0ea:<Esc>A,<Esc>jq2@a", ["Start the macro with 0 so it works wherever j leaves the cursor.", "qa0ea:<Esc>A,<Esc>jq2@a"]);
+  t("Turn the items into unchecked tasks, using @@ for the last one.", "¤- milk\n- eggs\n- bread", "- [ ] milk\n- [ ] eggs\n- [ ] bread", "qw0la[ ] <Esc>jq@w@@", ["Start with 0, end with j. @@ replays the last macro.", "qw0la[ ] <Esc>jq@w@@"]);
+  t("Add px to every number. Don't count the lines: use 99@a.", "¤10\n20\n30\n40\n50\n60", "10px\n20px\n30px\n40px\n50px\n60px", ["qaApx<Esc>jq99@a", "qaApx<Esc>jq5@a"], ["j fails on the last line, which stops the macro.", "qaApx<Esc>jq99@a"]);
+  t("Mark every TODO as DONE with a macro that searches.", "¤# TODO: tests\nok\n# TODO: docs\nok\n# TODO: release", "# DONE: tests\nok\n# DONE: docs\nok\n# DONE: release", ["qa/TODO<CR>ciwDONE<Esc>q2@a", ":%s/TODO/DONE/<CR>"], ["A search inside the macro finds the next spot.", "qa/TODO<CR>ciwDONE<Esc>q2@a"]);
+  t("Wrap each name in <li></li> tags.", "¤Ada\nGrace\nLinus", "<li>Ada</li>\n<li>Grace</li>\n<li>Linus</li>", "qaI<lt>li><Esc>A<lt>/li><Esc>jq2@a", ["I for the opening tag, A for the closing one.", "qaI<lt>li><Esc>A<lt>/li><Esc>jq2@a"], { autopairs: false });
+}
+
 export default tasks;

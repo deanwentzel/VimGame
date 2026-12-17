@@ -1,5 +1,8 @@
 // Text objects. iw/aw, ip/ap, i(/a( and friends, i"/a" are ports of Vim's current_word,
 // current_par, current_block and current_quote (non-visual paths). it/at is a simplified version.
+// LazyVim profile: mini.ai behaviour on top. Brackets and quotes also find the next pair on the
+// line when the cursor isn't inside one, and extra objects exist: a (argument), q (any quote),
+// b (any bracket), u/U (function call), g (whole buffer), d (digits), e (camelCase/snake_case part).
 
 import type { Pos } from "../types";
 import { Walker, isBlank, isLineWhite, inIndent } from "./buffer";
@@ -14,7 +17,8 @@ export interface ObjRange {
 
 export type ObjLen = number | "incomplete" | "invalid";
 
-const OBJ_CHARS = new Set(["w", "W", "s", "p", '"', "'", "`", "(", ")", "b", "{", "}", "B", "[", "]", "<", ">", "t"]);
+const OBJ_CHARS = new Set(["w", "W", "s", "p", '"', "'", "`", "(", ")", "b", "{", "}", "B", "[", "]", "<", ">", "t",
+  "a", "q", "u", "U", "g", "d", "e"]); // the second row exists only in the LazyVim profile (mini.ai)
 
 export function objectLen(keys: string[], i: number): ObjLen {
   const k = keys[i];
@@ -25,10 +29,25 @@ export function objectLen(keys: string[], i: number): ObjLen {
   return OBJ_CHARS.has(c) ? 2 : "invalid";
 }
 
-export function textObject(lines: string[], cursor: Pos, keys: string[], count: number): ObjRange | null {
+export function textObject(lines: string[], cursor: Pos, keys: string[], count: number, profile: string = "neovim"): ObjRange | null {
   const include = keys[0] === "a";
   const c = keys[1]!;
   const count1 = Math.max(1, count);
+  if (profile === "lazyvim") {
+    switch (c) {
+      case "a": return currentArgument(lines, cursor, include);
+      case "q": return anyOf(lines, cursor, ['"', "'", "`"].map((q) => (p: Pos) => currentQuote(lines, p, 1, include, q)), '"\'`');
+      case "b": return anyOf(lines, cursor, ([["(", ")"], ["[", "]"], ["{", "}"]] as const).map(([o, cl]) => (p: Pos) => currentBlock(lines, p, count1, include, o, cl)), "([{");
+      case "(": case ")": return orNext(lines, cursor, (p) => currentBlock(lines, p, count1, include, "(", ")"), "(");
+      case "[": case "]": return orNext(lines, cursor, (p) => currentBlock(lines, p, count1, include, "[", "]"), "[");
+      case "{": case "}": case "B": return orNext(lines, cursor, (p) => currentBlock(lines, p, count1, include, "{", "}"), "{");
+      case "<": case ">": return orNext(lines, cursor, (p) => currentBlock(lines, p, count1, include, "<", ">"), "<");
+      case "u": case "U": return functionCall(lines, cursor, include, c === "u");
+      case "g": return wholeBuffer(lines, include);
+      case "d": return linePattern(lines, cursor, /\d+/g);
+      case "e": return linePattern(lines, cursor, /[A-Z]{2,}(?![a-z])|[A-Z][a-z0-9]*|[a-z0-9]+/g);
+    }
+  } else if ("aquUgde".includes(c)) return null;
   switch (c) {
     case "w": case "W": return currentWord(lines, cursor, count1, include, c === "W");
     case "p": return currentPar(lines, cursor, count1, include);
@@ -277,4 +296,144 @@ function currentSentence(lines: string[], cursor: Pos, include: boolean): ObjRan
   while (e < line.length - 1 && !/[.!?]/.test(line[e]!)) e++;
   if (include) while (isBlank(line[e + 1])) e++;
   return { start: { line: cursor.line, col: s }, end: { line: cursor.line, col: e }, linewise: false, inclusive: true };
+}
+
+// ───────────── mini.ai (LazyVim profile) ─────────────
+
+const before = (a: Pos, b: Pos) => a.line < b.line || (a.line === b.line && a.col <= b.col);
+const covers = (r: ObjRange, p: Pos) => before(r.start, p) && before(p, r.end);
+
+/** mini.ai "cover_or_next": the object around the cursor, else the next one starting on this line. */
+function orNext(lines: string[], cursor: Pos, find: (p: Pos) => ObjRange | null, openers: string): ObjRange | null {
+  const here = find(cursor);
+  if (here) return here;
+  const line = lines[cursor.line] ?? "";
+  for (let c = cursor.col + 1; c < line.length; c++) {
+    if (openers.includes(line[c]!)) { const r = find({ line: cursor.line, col: c }); if (r) return r; }
+  }
+  return null;
+}
+
+/** Any of several kinds (q = any quote, b = any bracket): the innermost one around the cursor, else the next. */
+function anyOf(lines: string[], cursor: Pos, finders: ((p: Pos) => ObjRange | null)[], openers: string): ObjRange | null {
+  const around = finders.map((f) => f(cursor)).filter((r): r is ObjRange => !!r && (covers(r, cursor) || (r.start.line === cursor.line && Math.abs(r.start.col - cursor.col) <= 1)));
+  if (around.length) return around.sort((a, b) => (before(a.start, b.start) ? 1 : -1))[0]!;
+  const line = lines[cursor.line] ?? "";
+  for (let c = cursor.col + 1; c < line.length; c++) {
+    if (!openers.includes(line[c]!)) continue;
+    for (const f of finders) { const r = f({ line: cursor.line, col: c }); if (r && r.start.line === cursor.line && r.start.col >= c && r.start.col <= c + 1) return r; }
+  }
+  return null;
+}
+
+const offsetOf = (lines: string[], p: Pos) => { let o = 0; for (let l = 0; l < p.line; l++) o += (lines[l] ?? "").length + 1; return o + p.col; };
+const posOf = (lines: string[], o: number): Pos => { let l = 0; while (l < lines.length - 1 && o > (lines[l] ?? "").length) { o -= (lines[l] ?? "").length + 1; l++; } return { line: l, col: o }; };
+const range = (lines: string[], s: number, e: number): ObjRange => (e < s
+  ? { start: posOf(lines, s), end: posOf(lines, s), linewise: false, inclusive: false }
+  : { start: posOf(lines, s), end: posOf(lines, e), linewise: false, inclusive: true });
+
+/** Enclosing bracket pair (any of ( [ {) around a flat offset, innermost first. Quotes are skipped. */
+function enclosingPairs(text: string, at: number): [number, number][] {
+  const stack: number[] = [];
+  const pairs: [number, number][] = [];
+  const match: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
+  let quote = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (quote) { if (ch === "\\") i++; else if (ch === quote) quote = ""; continue; }
+    if (ch === '"' || ch === "'" || ch === "`") { quote = ch; continue; }
+    if ("([{".includes(ch)) stack.push(i);
+    else if (match[ch]) {
+      for (let k = stack.length - 1; k >= 0; k--) if (text[stack[k]!] === match[ch]) { pairs.push([stack[k]!, i]); stack.length = k; break; }
+    }
+  }
+  return pairs.filter(([o, c]) => o < at && at <= c).sort((a, b) => b[0] - a[0]);
+}
+
+/** Split the inside of a bracket pair at top-level commas: [start, end] offsets of each argument (untrimmed). */
+function splitArgs(text: string, open: number, close: number): [number, number][] {
+  const out: [number, number][] = [];
+  let depth = 0, quote = "", start = open + 1;
+  for (let i = open + 1; i < close; i++) {
+    const ch = text[i]!;
+    if (quote) { if (ch === "\\") i++; else if (ch === quote) quote = ""; continue; }
+    if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if ("([{".includes(ch)) depth++;
+    else if (")]}".includes(ch)) depth--;
+    else if (ch === "," && depth === 0) { out.push([start, i - 1]); start = i + 1; }
+  }
+  out.push([start, close - 1]);
+  return out;
+}
+
+const trim = (text: string, [s, e]: [number, number]): [number, number] => {
+  while (s <= e && /\s/.test(text[s]!)) s++;
+  while (e >= s && /\s/.test(text[e]!)) e--;
+  return [s, e];
+};
+
+/** ia / aa: a function argument or list item. aa takes the comma and space with it. */
+function currentArgument(lines: string[], cursor: Pos, include: boolean): ObjRange | null {
+  const text = lines.join("\n");
+  let at = offsetOf(lines, cursor);
+  let pair = enclosingPairs(text, at + (text[at] && "([{".includes(text[at]!) ? 1 : 0))[0];
+  if (!pair) { // next bracket on the line
+    const lineEnd = offsetOf(lines, { line: cursor.line, col: (lines[cursor.line] ?? "").length });
+    for (let i = at; i < lineEnd; i++) if ("([{".includes(text[i]!)) { pair = enclosingPairs(text, i + 1)[0]; at = i + 1; break; }
+    if (!pair) return null;
+  }
+  const [open, close] = pair;
+  const args = splitArgs(text, open, close).map((a) => trim(text, a));
+  if (args.length === 1 && args[0]![1] < args[0]![0]) return null; // empty ()
+  let idx = args.findIndex(([, e], i) => at <= (args[i + 1] ? args[i + 1]![0] - 1 : close));
+  if (at <= open) idx = 0;
+  if (idx < 0) idx = args.length - 1;
+  const [s, e] = args[idx]!;
+  if (!include || args.length === 1) return range(lines, s, e);
+  if (idx < args.length - 1) return range(lines, s, args[idx + 1]![0] - 1); // "a, " up to the next argument
+  return range(lines, args[idx - 1]![1] + 1, e); // last: ", b" back to the previous one
+}
+
+/** iu / au: a function call (name plus parentheses). iu is the arguments. */
+function functionCall(lines: string[], cursor: Pos, include: boolean, dots: boolean): ObjRange | null {
+  const text = lines.join("\n");
+  const at = offsetOf(lines, cursor);
+  const name = dots ? /[\w.]/ : /\w/;
+  const tryPair = ([o, c]: [number, number]): ObjRange | null => {
+    if (text[o] !== "(") return null;
+    let s = o;
+    while (s > 0 && name.test(text[s - 1]!)) s--;
+    if (s === o) return null;
+    return include ? range(lines, s, c) : range(lines, o + 1, c - 1);
+  };
+  // around the cursor (the name counts as part of the call)
+  let n = at;
+  while (name.test(text[n] ?? "")) n++;
+  for (const p of enclosingPairs(text, text[n] === "(" ? n + 1 : at)) { const r = tryPair(p); if (r) return r; }
+  const lineEnd = offsetOf(lines, { line: cursor.line, col: (lines[cursor.line] ?? "").length });
+  for (let i = at; i < lineEnd; i++) if (text[i] === "(") { const p = enclosingPairs(text, i + 1)[0]; if (p) { const r = tryPair(p); if (r) return r; } }
+  return null;
+}
+
+/** ag: the whole buffer; ig: without leading and trailing blank lines. */
+function wholeBuffer(lines: string[], include: boolean): ObjRange | null {
+  let a = 0, b = lines.length - 1;
+  if (!include) {
+    while (a < b && !(lines[a] ?? "").trim()) a++;
+    while (b > a && !(lines[b] ?? "").trim()) b--;
+  }
+  const end = Math.max(0, (lines[b] ?? "").length - 1);
+  return { start: { line: a, col: 0 }, end: { line: b, col: end }, linewise: false, inclusive: (lines[b] ?? "").length > 0 };
+}
+
+/** id (digits) and ie (a part of a camelCase / snake_case word): the match under the cursor, else the next one on the line. */
+function linePattern(lines: string[], cursor: Pos, re: RegExp): ObjRange | null {
+  const line = lines[cursor.line] ?? "";
+  re.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(line)) !== null) {
+    const s = m.index, e = m.index + m[0].length - 1;
+    if (e >= cursor.col) return { start: { line: cursor.line, col: s }, end: { line: cursor.line, col: e }, linewise: false, inclusive: true };
+  }
+  return null;
 }

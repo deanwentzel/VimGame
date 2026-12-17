@@ -173,6 +173,30 @@ export const TRACKS: Track[] = [
         commandIds: ["i:autopair", "i:overtype", "i:<BS>", "i:brace-enter", "i:<C-o>", "<C-s>"],
         demo: { text: "", cursor: [0, 0], keys: "ifunction add(a, b) {<CR>return a + b;<Esc>" },
       },
+      {
+        id: "t3-l8", trackId: "t3", title: "Case and numbers",
+        explain: [
+          "`gU` makes text uppercase and `gu` lowercase; both are operators, so they take a motion or text object: `gUiw` uppercases a word.",
+          "`g~` toggles case. Doubling works like `dd`: `gUU` and `guu` do the whole line.",
+          "`<C-a>` adds one to the number at or after the cursor, `<C-x>` subtracts one. With a count: `5<C-a>` adds five.",
+          "The cursor doesn't have to be on the number: Vim finds the next one on the line.",
+        ],
+        commandIds: ["gU", "gu", "g~", "<C-a>", "<C-x>"],
+        example: { before: "const max_size = 10", after: "const MAX_SIZE = 10", keys: "wgUiw" },
+        demo: { text: "const max_size = 10\nport = 8080", cursor: [0, 6], keys: "gUiwj<C-a>5<C-a>" },
+      },
+      {
+        id: "t3-l9", trackId: "t3", title: "Commenting",
+        explain: [
+          "`gcc` toggles a comment on the current line; `gc` is an operator, so `gcip` comments a paragraph and `gcj` two lines.",
+          "It uses the file's comment style: `//` in JavaScript, `#` in Python, `--` in Lua, `<!-- -->` in HTML.",
+          "If every line is already a comment it uncomments them; otherwise it comments them all, lined up at the smallest indent.",
+          "In Visual mode, select lines and press `gc`. `.` repeats it like any other change.",
+        ],
+        commandIds: ["gcc", "gc"],
+        example: { before: "debug(data);", after: "// debug(data);", keys: "gcc" },
+        demo: { text: "function save() {\n  validate();\n  debug(data);\n  write();\n}", cursor: [2, 2], keys: "gccjgcck2gcc" },
+      },
     ],
   },
   {
@@ -219,6 +243,18 @@ export const TRACKS: Track[] = [
         commandIds: ["v:o", "gv", "v:p", "v:P", "\"0p"],
         demo: { text: "color = red\nshade = blue", cursor: [0, 8], keys: "yiwjwviwp" },
       },
+      {
+        id: "t4-l5", trackId: "t4", title: "Registers",
+        explain: [
+          "Registers are named clipboards. Put `\"a` before a yank or delete to use register a: `\"ayy` yanks the line into a, `\"ap` pastes it.",
+          "An uppercase name appends instead of replacing: `\"Ayy` adds another line to register a.",
+          "`\"0` always holds your last yank, even after deletes, and `\"_` is the black hole: `\"_dd` deletes without touching your clipboard.",
+          "Deleted lines go into `\"1`, older ones shift to `\"2`, `\"3`… so an older delete is never lost.",
+        ],
+        commandIds: ["\"a", "\"A", "\"0p", "\"_", "\"1"],
+        example: { before: "header\nbody", after: "header\nbody\nheader", keys: "\"ayyj\"ap" },
+        demo: { text: "alpha\nbeta\nend", cursor: [0, 0], keys: "\"ayyj\"byyG\"bp\"ap" },
+      },
     ],
   },
   {
@@ -249,9 +285,10 @@ export const TRACKS: Track[] = [
       {
         id: "t5-l3", trackId: "t5", title: "Brackets",
         explain: [
-          "`i(` (or `ib`) is inside parentheses, `i{` inside braces, `i[` inside square brackets, `i<` inside angle brackets.",
+          "`i(` is inside parentheses, `i{` inside braces, `i[` inside square brackets, `i<` inside angle brackets.",
           "`ci(` replaces a function's arguments; `di{` empties a block. Add `a` instead of `i` to include the brackets.",
           "They work across lines and with nesting: a count (`2di(`) goes one level further out.",
+          "In LazyVim you don't even need to be inside: `ci(` at the start of a line jumps to the next ( ) on it.",
         ],
         commandIds: ["i(", "a(", "i{", "a{", "i[", "a[", "i<", "ci(", "di(", "ci{"],
         demo: { text: "draw(circle, { x: 1, y: 2 }, [red, blue]);", cursor: [0, 0], keys: "f{di{f[ci[green<Esc>" },
@@ -275,6 +312,30 @@ export const TRACKS: Track[] = [
         ],
         commandIds: ["ciw", ".", "ci\""],
         demo: { text: "log(\"a\"); log(\"b\"); log(\"c\");", cursor: [0, 0], keys: "ci\"x<Esc>f(.;." },
+      },
+      {
+        id: "t5-l6", trackId: "t5", title: "LazyVim text objects",
+        explain: [
+          "LazyVim adds text objects through the mini.ai plugin. `a` is an argument: `daa` deletes one argument with its comma, `cia` changes it.",
+          "`q` is any quote and `b` any bracket, so `ciq` and `dib` work without checking which kind it is.",
+          "`u` is a function call (`dau` removes `max(a, b)`), `d` a number, `e` one part of a camelCase or snake_case name, `g` the whole file (`yag`).",
+          "All of them also look ahead: if the cursor isn't inside one, they use the next one on the line.",
+        ],
+        commandIds: ["ia", "aa", "iq", "aq", "ib", "iu", "au", "ag", "id", "ie"],
+        example: { before: "draw(x, y, color)", after: "draw(x, color)", keys: "fydaa" },
+        demo: { text: "send(user, \"hi there\", retries)", cursor: [0, 0], keys: "f\"ciqhello<Esc>fsdaa" },
+      },
+      {
+        id: "t5-l7", trackId: "t5", title: "Surround (LazyVim Extra)",
+        explain: [
+          "mini.surround adds, deletes and replaces pairs. It's a LazyVim Extra: turn it on once with `:LazyExtras` (coding.mini-surround). It's on here. All its keys start with `gs`.",
+          "`gsa` adds: give it a motion or text object, then the character. `gsaiw\"` quotes a word, `gsa$)` wraps to the end of the line.",
+          "`gsd` deletes a pair (`gsd\"`) and `gsr` replaces one with another (`gsr'\"`). They find the pair around the cursor, or the next one on the line.",
+          "An opening bracket adds spaces inside (`gsaiw(` gives `( x )`), a closing one doesn't (`gsaiw)` gives `(x)`).",
+        ],
+        commandIds: ["gsa", "gsd", "gsr"],
+        example: { before: "say hello", after: "say \"hello\"", keys: "wgsaiw\"" },
+        demo: { text: "print(name)\ntitle = 'Vim'", cursor: [0, 6], keys: "gsaiw\"jgsr'\"" },
       },
     ],
   },
@@ -321,6 +382,18 @@ export const TRACKS: Track[] = [
         ],
         commandIds: ["re:dotstar", "re:classes", "re:word", "re:group", "re:amp", "re:newline"],
         demo: { text: "width = 10\nid = 3", cursor: [0, 0], keys: ":%s/\\<id\\>/userId/<CR>" },
+      },
+      {
+        id: "t6-l5", trackId: "t6", title: "Macros",
+        explain: [
+          "When `.` isn't enough (the change has several steps), record a macro: `qa` starts recording into register a, `q` stops.",
+          "`@a` plays it back, `3@a` three times, and `@@` repeats the last one you played.",
+          "Record the edit for one line, starting with `0` and ending with `j` (or a search), so it works the same on every line.",
+          "A key that fails stops the macro, so `99@a` is safe: it stops at the last line.",
+        ],
+        commandIds: ["q", "@", "@@"],
+        example: { before: "log(a)\nlog(b)", after: "console.log(a);\nconsole.log(b);", keys: "qaIconsole.<Esc>A;<Esc>jq@a" },
+        demo: { text: "alice 30\nbob 25\ncarol 41", cursor: [0, 0], keys: "qa0ea:<Esc>A,<Esc>jq2@a" },
       },
     ],
   },
@@ -387,6 +460,61 @@ export const TRACKS: Track[] = [
           "Try to use the shortest route. The par shows what's possible.",
         ],
         commandIds: ["<Space>qq", "<Space>fn", "<C-s>", "<Space>bb", "<Space><Space>"],
+      },
+    ],
+  },
+  {
+    id: "t8", number: 8, title: "Real-world edits", description: "Everyday files, fixed the Vim way: JSON, Python, commit messages, merge conflicts and CSV.",
+    lessons: [
+      {
+        id: "t8-l1", trackId: "t8", title: "Fix broken JSON",
+        explain: [
+          "A config file won't parse. Missing commas, single quotes, trailing commas and unquoted keys are the usual suspects.",
+          "Small, exact edits win here: `A,` adds a comma, `$x` removes one, `ci\"` changes a value, `f'r\"` swaps a quote.",
+          "`gsaiw\"` quotes a bare key if you've turned on surround; `di[` empties a list from anywhere on the line.",
+        ],
+        commandIds: ["A", "$", "x", "ci\"", "f", "r", "di(", "dd"],
+        demo: { text: "{\n  \"name\": \"app\"\n  \"port\": '80',\n}", cursor: [1, 0], keys: "A,<Esc>jf'r\";.$x" },
+      },
+      {
+        id: "t8-l2", trackId: "t8", title: "Tidy a Python function",
+        explain: [
+          "Renaming a variable: `*` searches for the word under the cursor, `ciw` renames one, then `n.` repeats on each match. Or `:%s`.",
+          "Remove noise with `dd` and `dj`, or keep it but comment it out with `gcc` (Python uses `#`).",
+          "`daa` deletes an argument with its comma; `f)` gets you to the end of an argument list.",
+        ],
+        commandIds: ["*", "ciw", "n", ".", "gcc", "dd", "aa", "f"],
+        demo: { text: "def f(x, unused):\n    print(\"debug\")\n    return x", cursor: [0, 9], keys: "daajgcc" },
+      },
+      {
+        id: "t8-l3", trackId: "t8", title: "Commit messages",
+        explain: [
+          "Git opens your editor for the commit message. A good one: a short imperative subject (\"Fix\", not \"fixed\"), no period, a blank line, then the body.",
+          "`ciw` rewords, `xp` swaps two letters, `$x` drops the period, `r-` and `.` change bullets, `J` joins a wrapped line.",
+          "Save and quit with `:wq` (or `ZZ`) to finish the commit; quit with `:cq` to abort it.",
+        ],
+        commandIds: ["ciw", "xp", "$", "x", "r", ".", "o", "J"],
+        demo: { text: "fixed teh bug.\n\n* one", cursor: [0, 0], keys: "ciwFix<Esc>fexp$xjjr-" },
+      },
+      {
+        id: "t8-l4", trackId: "t8", title: "Merge conflicts",
+        explain: [
+          "A conflict has three marker lines: `<<<<<<<` starts our side, `=======` separates, `>>>>>>>` ends their side.",
+          "Resolving means deleting the markers and the side you don't want. They're whole lines, so `dd`, `d2j` and `3dd` do the job.",
+          "Find the next one with a search for `<<<`. Keep both sides by deleting only the three markers.",
+        ],
+        commandIds: ["dd", "d-motion", "j", "/", "count-motion"],
+        demo: { text: "a = 1\n<<<<<<< HEAD\nb = 2\n=======\nb = 3\n>>>>>>> feature", cursor: [1, 0], keys: "ddjd2j" },
+      },
+      {
+        id: "t8-l5", trackId: "t8", title: "CSV to objects",
+        explain: [
+          "Turning rows of data into code is a classic: do one row by hand, then let a macro do the rest.",
+          "`I` and `A` add the start and end, `f,` gets to the separator, `r<CR>` splits a line.",
+          "Record the first row with `qa` … `jq`, run it with `2@a` (or `99@a`), then wrap the lot with `O` and `o` and indent it with `>`.",
+        ],
+        commandIds: ["I", "A", "f", "q", "@", "O", "o", ">>"],
+        demo: { text: "alice,30\nbob,25", cursor: [0, 0], keys: "qaI{ name: \"<Esc>f,i\"<Esc>la age:<Esc>A },<Esc>jq@a" },
       },
     ],
   },

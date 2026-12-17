@@ -22,8 +22,18 @@ export function isLessonUnlocked(lessonId: string): boolean {
   if (settings().unlockAll) return true;
   const idx = ALL_LESSONS.findIndex((l) => l.id === lessonId);
   if (idx <= 0) return true;
+  // Anything up to the furthest lesson you've worked on stays open, so lessons added to the course
+  // later never lock lessons you'd already reached.
+  if (idx <= furthestLessonIndex()) return true;
   // linear within a track; a track's first lesson needs the previous track's last lesson
   return isLessonComplete(ALL_LESSONS[idx - 1]!.id);
+}
+
+function furthestLessonIndex(): number {
+  const done = store.data.progress.lessons;
+  let max = -1;
+  ALL_LESSONS.forEach((l, i) => { if (done[l.id]) max = i; });
+  return max;
 }
 
 export function isTrackUnlocked(trackId: string): boolean {

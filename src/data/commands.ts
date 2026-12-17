@@ -147,9 +147,9 @@ c("R", "Replace mode", "Enter Replace mode: typed characters overwrite existing 
 c("J", "Join lines", "Join the next line onto this one with a single space.", E, { lesson: "t3-l3", kw: "join,merge lines,combine lines" });
 c("gJ", "Join without spaces", "Join the next line onto this one without adding or removing spaces.", E, { kw: "join raw", tier: 2 });
 c("~", "Toggle case", "Switch the case of the character under the cursor and move right.", E, { lesson: "t3-l3", kw: "case,uppercase,lowercase,capitalize" });
-c("g~{motion}", "Toggle case with motion", "Toggle case over a motion, e.g. g~iw.", E, { id: "g~", kw: "case operator", tier: 3 });
-c("gU{motion}", "Uppercase with motion", "Make text uppercase over a motion, e.g. gUiw. gUU for the line.", E, { id: "gU", kw: "uppercase,upper,caps", tier: 3 });
-c("gu{motion}", "Lowercase with motion", "Make text lowercase over a motion, e.g. guiw. guu for the line.", E, { id: "gu", kw: "lowercase,lower", tier: 3 });
+c("g~{motion}", "Toggle case with motion", "Toggle case over a motion, e.g. g~iw.", E, { id: "g~", lesson: "t3-l8", kw: "case operator", tier: 3 });
+c("gU{motion}", "Uppercase with motion", "Make text uppercase over a motion, e.g. gUiw. gUU for the line.", E, { id: "gU", lesson: "t3-l8", kw: "uppercase,upper,caps", tier: 3 });
+c("gu{motion}", "Lowercase with motion", "Make text lowercase over a motion, e.g. guiw. guu for the line.", E, { id: "gu", lesson: "t3-l8", kw: "lowercase,lower", tier: 3 });
 c("u", "Undo", "Undo the last change. An entire insert session counts as one change.", E, { lesson: "t3-l4", kw: "undo,revert change" });
 c("<C-r>", "Redo", "Redo the last undone change.", E, { lesson: "t3-l4", kw: "redo" });
 c(".", "Repeat last change", "Repeat the last change (operator+motion, insert, x, p...). A new count replaces the old one.", E, { lesson: "t3-l4", kw: "repeat,dot,again" });
@@ -161,8 +161,8 @@ c(">>", "Indent line", "Shift the line right by one shiftwidth (2 spaces in Lazy
 c("<<", "Unindent line", "Shift the line left by one shiftwidth.", E, { lesson: "t3-l6", kw: "unindent,dedent,shift left,outdent" });
 c(">{motion}", "Indent with a motion", "Indent the lines covered by a motion, e.g. >ip, >j.", E, { id: ">", kw: "indent block", tier: 2 });
 c("=", "Re-indent", "Re-indent lines using the file type's rules, e.g. =ip or gg=G.", E, { kw: "auto indent,format indent", tier: 3 });
-c("<C-a>", "Increment number", "Add one (or the count) to the number at or after the cursor.", E, { kw: "increment,add,number,plus", tier: 3 });
-c("<C-x>", "Decrement number", "Subtract one (or the count) from the number at or after the cursor.", E, { kw: "decrement,subtract,number,minus", tier: 3 });
+c("<C-a>", "Increment number", "Add one (or the count) to the number at or after the cursor.", E, { lesson: "t3-l8", kw: "increment,add,number,plus", tier: 3 });
+c("<C-x>", "Decrement number", "Subtract one (or the count) from the number at or after the cursor.", E, { lesson: "t3-l8", kw: "decrement,subtract,number,minus", tier: 3 });
 c("<C-s>", "Save file (LazyVim)", "LazyVim: save the file from Normal, Insert or Visual mode (leaves Insert mode).", F, { ctx: "lazyvim", lesson: "t3-l7", kw: "save,write,ctrl s", tier: 1 });
 c("gi", "Insert where you left off", "Enter Insert mode where you last stopped inserting.", E, { kw: "insert last position", tier: 3 });
 c("gI", "Insert at column 1", "Enter Insert mode at the very first column.", E, { kw: "insert column 0", tier: 4 });
@@ -233,9 +233,8 @@ c("i`", "inner backticks", "Text inside `...` (template strings, Markdown code).
 c("a`", "a backtick string", "The `...` string including the backticks.", T, { kw: "backtick", tier: 2 });
 c("ci\"", "Change inside quotes", "Replace the text of a string: ci\" then type.", T, { lesson: "t5-l2", kw: "change string,replace string", ex: ["x = \"hello\"", "x = \"world\"", "ci\"world<Esc>"] });
 c("di\"", "Delete inside quotes", "Empty a string: \"hello\" → \"\".", T, { lesson: "t5-l2", kw: "empty string,clear string" });
-c("i(", "inner parentheses", "Text inside (...). Also ib or i).", T, { lesson: "t5-l3", kw: "parentheses,arguments,parens,inside brackets" });
+c("i(", "inner parentheses", "Text inside (...). Also i). In LazyVim it also works before the parentheses: it uses the next ( ) on the line.", T, { lesson: "t5-l3", kw: "parentheses,arguments,parens,inside brackets" });
 c("a(", "a parenthesized block", "The (...) including the parentheses. Also ab.", T, { lesson: "t5-l3", kw: "with parentheses" });
-c("ib", "inner block ()", "Same as i(.", T, { kw: "block parens", tier: 2 });
 c("i{", "inner braces", "Text inside {...}. Multi-line blocks select whole lines. Also iB.", T, { lesson: "t5-l3", kw: "braces,curly,block,function body" });
 c("a{", "a braced block", "The {...} including the braces. Also aB.", T, { lesson: "t5-l3", kw: "with braces" });
 c("iB", "inner Block {}", "Same as i{.", T, { kw: "block braces", tier: 2 });
@@ -247,6 +246,19 @@ c("ci(", "Change inside parentheses", "Replace a function's arguments: foo(a, b)
 c("di(", "Delete inside parentheses", "Remove the arguments: foo(a, b) → foo().", T, { lesson: "t5-l3", kw: "delete arguments" });
 c("ci{", "Change inside braces", "Replace the body of a block.", T, { lesson: "t5-l3", kw: "change body,change block" });
 c("it", "inner tag", "Text between an HTML/XML opening and closing tag.", T, { lesson: "t5-l4", tier: 3, kw: "html tag,xml,tag content" });
+c("ia", "inner argument", "One function argument or list item, without its comma (LazyVim, mini.ai).", T, { lesson: "t5-l6", tier: 2, kw: "argument,parameter,list item,mini.ai", lv: "mini.ai text object; not in plain Vim." });
+c("aa", "an argument", "An argument with its comma and space: daa on b in f(a, b, c) gives f(a, c).", T, { lesson: "t5-l6", tier: 2, kw: "argument,delete argument,mini.ai", lv: "mini.ai text object; not in plain Vim." });
+c("iq", "inner any quote", "Inside the nearest \"…\", '…' or `…`, whichever kind it is (LazyVim, mini.ai).", T, { lesson: "t5-l6", tier: 2, kw: "quote,string,any quote,mini.ai", lv: "mini.ai text object; not in plain Vim." });
+c("aq", "any quote, with quotes", "The nearest string including its quotes.", T, { lesson: "t5-l6", tier: 3, kw: "quote,string,mini.ai", lv: "mini.ai text object; not in plain Vim." });
+c("ib", "inner any bracket", "Inside the nearest ( ), [ ] or { } (LazyVim). In plain Vim ib means parentheses only.", T, { lesson: "t5-l6", tier: 2, kw: "bracket,any bracket,mini.ai", lv: "mini.ai makes b any bracket." });
+c("iu", "inner function call", "The arguments of the function call under the cursor: ciu in max(a, b).", T, { lesson: "t5-l6", tier: 3, kw: "function call,usage,mini.ai", lv: "LazyVim's u object (mini.ai function_call)." });
+c("au", "a function call", "The whole call, name included: dau on max(a, b) removes it. aU stops at a dot (log, not console.log).", T, { lesson: "t5-l6", tier: 3, kw: "function call,usage,mini.ai", lv: "LazyVim's u object (mini.ai function_call)." });
+c("ag", "the whole buffer", "Everything in the file: yag copies it all, dag clears it. ig skips blank lines at the edges.", T, { lesson: "t5-l6", tier: 3, kw: "entire file,select all,whole buffer,mini.ai", lv: "LazyVim's g object." });
+c("id", "digits", "The number under or after the cursor: cid9000.", T, { lesson: "t5-l6", tier: 3, kw: "number,digits,mini.ai", lv: "LazyVim's d object." });
+c("ie", "word part", "One part of a camelCase or snake_case name: cie on User in getUserName.", T, { lesson: "t5-l6", tier: 3, kw: "camelcase,snake case,subword,mini.ai", lv: "LazyVim's e object." });
+c("gsa{motion}{char}", "Add surrounding", "Surround a motion or text object: gsaiw\" puts quotes around a word. ( adds spaces inside, ) doesn't. In Visual mode: gsa\".", E, { id: "gsa", lesson: "t5-l7", ctx: "lazyvim-extra", tier: 3, kw: "surround,add quotes,wrap,parentheses around,mini.surround", lv: "LazyVim Extra: enable coding.mini-surround in :LazyExtras. vim-surround users know it as ys." });
+c("gsd{char}", "Delete surrounding", "Remove the surrounding pair: gsd\" turns \"hi\" into hi. Also finds the next pair on the line.", E, { id: "gsd", lesson: "t5-l7", ctx: "lazyvim-extra", tier: 3, kw: "surround,remove quotes,unwrap,mini.surround", lv: "LazyVim Extra (coding.mini-surround). ds in vim-surround." });
+c("gsr{old}{new}", "Replace surrounding", "Change one pair to another: gsr'\" swaps single quotes for double.", E, { id: "gsr", lesson: "t5-l7", ctx: "lazyvim-extra", tier: 3, kw: "surround,change quotes,swap brackets,mini.surround", lv: "LazyVim Extra (coding.mini-surround). cs in vim-surround." });
 c("at", "a tag block", "The whole element including its tags.", T, { lesson: "t5-l4", tier: 3, kw: "html element,whole tag" });
 c("cit", "Change inside tag", "Replace an element's content: <b>old</b> → <b>new</b>.", T, { lesson: "t5-l4", tier: 3, kw: "change html,change tag text" });
 c("is", "inner sentence", "The sentence under the cursor (optional; simplified).", T, { kw: "sentence", tier: 4 });
@@ -291,14 +303,14 @@ c(":set hls", "Highlight search", "Highlight all search matches.", MI, { id: ":s
 c(":h {topic}", "Help", "Open Vim's help, e.g. :h ciw, :h text-objects.", MI, { id: ":h", mode: "command", tier: 2, kw: "help,docs,manual" });
 
 // ───────────── registers (reference / later) ─────────────
-c("\"{a-z}y", "Yank into named register", "Prefix with \"a to use register a: \"ayy, then \"ap to paste it.", E, { id: "\"a", tier: 3, kw: "named register,clipboard slot" });
-c("\"{A-Z}y", "Append to register", "An uppercase register name appends: \"Ayy adds a line to register a.", E, { id: "\"A", tier: 4, kw: "append register" });
-c("\"_d", "Delete without yanking", "The black hole register: \"_dd deletes without touching your clipboard.", E, { id: "\"_", tier: 3, kw: "black hole,delete without copy" });
+c("\"{a-z}y", "Yank into named register", "Prefix with \"a to use register a: \"ayy, then \"ap to paste it.", E, { id: "\"a", lesson: "t4-l5", tier: 3, kw: "named register,clipboard slot" });
+c("\"{A-Z}y", "Append to register", "An uppercase register name appends: \"Ayy adds a line to register a.", E, { id: "\"A", lesson: "t4-l5", tier: 4, kw: "append register" });
+c("\"_d", "Delete without yanking", "The black hole register: \"_dd deletes without touching your clipboard.", E, { id: "\"_", lesson: "t4-l5", tier: 3, kw: "black hole,delete without copy" });
 c("\"+y", "Yank to system clipboard", "Copy to the OS clipboard (LazyVim syncs the unnamed register with the clipboard by default).", E, { id: "\"+", ctx: "vim", tier: 2, kw: "system clipboard,copy to clipboard" });
-c("\"1p", "Paste older delete", "Registers 1-9 hold the last nine linewise/large deletes. \"1p then . pastes \"2, \"3...", E, { id: "\"1", tier: 4, kw: "numbered registers,delete history" });
+c("\"1p", "Paste older delete", "Registers 1-9 hold the last nine linewise/large deletes. \"1p then . pastes \"2, \"3...", E, { id: "\"1", lesson: "t4-l5", tier: 4, kw: "numbered registers,delete history" });
 c(":reg", "Show registers", "List the contents of all registers.", E, { id: ":reg", mode: "command", tier: 3, kw: "registers,list clipboard" });
 
-// ───────────── marks, jumps, macros (later) ─────────────
+// ───────────── marks and jumps (later), macros ─────────────
 c("m{a-z}", "Set mark", "Set a mark at the cursor, e.g. ma.", MI, { id: "m", tier: 3, kw: "mark,bookmark" });
 c("'{a-z}", "Jump to mark line", "Jump to the line of a mark, e.g. 'a.", MI, { id: "'", tier: 3, kw: "go to mark" });
 c("`{a-z}", "Jump to mark position", "Jump to the exact position of a mark.", MI, { id: "`", tier: 3, kw: "go to mark exact" });
@@ -306,9 +318,9 @@ c("``", "Jump back", "Jump back to where you were before the last jump.", MI, { 
 c("`.", "Last change position", "Jump to the position of the last change.", MI, { tier: 3, kw: "last edit" });
 c("<C-o>", "Jump list back", "Go back to the previous location in the jump list.", MI, { tier: 2, kw: "go back,jump back,previous location" });
 c("<C-i>", "Jump list forward", "Go forward in the jump list (also <Tab>).", MI, { tier: 2, kw: "go forward,jump forward" });
-c("q{a-z}", "Record macro", "Start recording keystrokes into a register; press q again to stop.", MI, { id: "q", tier: 3, kw: "macro,record" });
-c("@{a-z}", "Play macro", "Replay a recorded macro, e.g. @a; 10@a repeats it ten times.", MI, { id: "@", tier: 3, kw: "macro,replay,run macro" });
-c("@@", "Repeat last macro", "Replay the last macro that was played.", MI, { tier: 3, kw: "macro again" });
+c("q{a-z}", "Record macro", "Start recording keystrokes into a register; press q again to stop. qA appends to macro a.", MI, { id: "q", lesson: "t6-l5", tier: 2, kw: "macro,record" });
+c("@{a-z}", "Play macro", "Replay a recorded macro, e.g. @a; 10@a repeats it ten times. A key that fails (like j on the last line) stops it, so a big count is safe.", MI, { id: "@", lesson: "t6-l5", tier: 2, kw: "macro,replay,run macro" });
+c("@@", "Repeat last macro", "Replay the last macro that was played.", MI, { lesson: "t6-l5", tier: 2, kw: "macro again" });
 c(":norm {cmds}", "Normal commands on lines", "Run Normal-mode keys on each line of a range, e.g. :%norm A;.", MI, { id: ":norm", mode: "command", tier: 4, kw: "normal command,batch edit" });
 
 // ───────────── LazyVim: general ─────────────
@@ -345,11 +357,8 @@ c("<Space>gb", "Git blame line", "LazyVim: show git blame for the current line."
 c("]h", "Next git hunk", "LazyVim: jump to the next changed hunk. [h for the previous.", LZ, { ctx: "lazyvim", tier: 3, kw: "hunk,git change" });
 c("<Space>ft", "Terminal", "LazyVim: open a floating terminal (root dir). <C-/> toggles it.", LZ, { ctx: "lazyvim", tier: 2, kw: "terminal,shell" });
 c("<C-/>", "Toggle terminal", "LazyVim: toggle the terminal.", LZ, { ctx: "lazyvim", tier: 2, kw: "terminal toggle" });
-c("gc{motion}", "Comment with motion", "Toggle comments over a motion, e.g. gcip (built into Neovim 0.10+).", E, { id: "gc", tier: 2, kw: "comment,uncomment" });
-c("gcc", "Comment line", "Toggle a comment on the current line.", E, { tier: 2, kw: "comment line,uncomment line,toggle comment" });
-c("gsa", "Add surrounding (extra)", "mini.surround extra: add a surrounding, e.g. gsaiw\" wraps a word in quotes. Not in default LazyVim.", E, { ctx: "lazyvim-extra", tier: 3, kw: "surround,wrap,quotes around" });
-c("gsd", "Delete surrounding (extra)", "mini.surround extra: delete a surrounding, e.g. gsd\". Not in default LazyVim.", E, { ctx: "lazyvim-extra", tier: 3, kw: "surround delete,unwrap" });
-c("gsr", "Replace surrounding (extra)", "mini.surround extra: replace a surrounding, e.g. gsr\"' . Not in default LazyVim.", E, { ctx: "lazyvim-extra", tier: 3, kw: "surround change" });
+c("gc{motion}", "Comment with motion", "Toggle comments over a motion, e.g. gcip (built into Neovim 0.10+).", E, { id: "gc", lesson: "t3-l9", tier: 2, kw: "comment,uncomment" });
+c("gcc", "Comment line", "Toggle a comment on the current line. Uses the file type's comment style (// # -- <!-- -->).", E, { lesson: "t3-l9", tier: 2, kw: "comment line,uncomment line,toggle comment" });
 c("s{chars}", "Flash jump", "LazyVim: press s, type a few characters, then the label shown to jump anywhere on screen.", M, { id: "flash", ctx: "lazyvim", tier: 2, kw: "jump,flash,easymotion,leap" });
 c("]]", "Next reference", "LazyVim: jump to the next reference of the word under the cursor. [[ for the previous.", LZ, { ctx: "lazyvim", tier: 3, kw: "next reference,word" });
 

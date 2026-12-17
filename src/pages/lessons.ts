@@ -8,7 +8,7 @@ import { commandById } from "../data/commands";
 const page: Page = {
   mount({ root }) {
     root.append(h("div", { class: "hero" }, h("h1", null, "Lessons"),
-      h("p", null, "Seven tracks, from surviving your first :q to finding your way around LazyVim. Each lesson has a short explanation, a demo, and tasks you solve in a real Vim-like editor.")));
+      h("p", null, "Eight tracks, from surviving your first :q to LazyVim and real-world edits. Each lesson has a short explanation, a demo, and tasks you solve in a real Vim-like editor.")));
     for (const t of TRACKS) {
       const done = t.lessons.filter((l) => isLessonComplete(l.id)).length;
       root.append(h("section", { class: "stack", style: "margin-bottom:2rem" },

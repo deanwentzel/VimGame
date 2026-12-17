@@ -419,7 +419,8 @@ const cases: Case[] = [
   ["3>> lazyvim", L, "|a\nb\nc\nd", "3>>", "|  a\n  b\n  c\nd", { msg: "3 lines >ed 1 time" }],
   [">> neovim tab", N, "|a", ">>", "|\ta"],
   ["shiftround", L, "   |a", ">>", "   | a"],
-  ["macros later", N, "|a", "qa", "|a", { msg: /not simulated yet/ }],
+  ["macro starts recording", N, "|a", "qa", "|a", { msg: /recording @a/ }],
+  ["marks later", N, "|a", "ma", "|a", { msg: /not simulated yet/ }],
 
   // ── robustness
   ["invalid register cancels, next key is new", N, "|abc", "\"!x", "|bc"],

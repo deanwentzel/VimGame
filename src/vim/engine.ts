@@ -11,6 +11,7 @@ import {
 } from "./buffer";
 import { doMotion, motionLen, colFor, type MotionResult } from "./motions";
 import { objectLen, textObject, type ObjRange } from "./textobjects";
+import { deleteSurround, replaceSurround } from "./surround";
 import { applyOperator, put, joinLinesCmd, shiftLine, type OpRange } from "./operators";
 import { isValidRegister, writeRegister } from "./registers";
 import { snapshot, dropIfUnchanged, linesEqual, undo, redo } from "./undo";
@@ -65,6 +66,41 @@ export function cloneState(s: VimState): VimState {
   return structuredClone(s);
 }
 
+function stopRecording(state: VimState): void {
+  const reg = state.recording!;
+  const keys = untokenize(state.recordBuf ?? []).replace(/q$/, "");
+  const name = reg.toLowerCase();
+  const old = reg !== name ? state.registers[name]?.text.join("\n") ?? "" : "";
+  state.registers[name] = { text: [old + keys], type: "char" };
+  state.recording = null;
+  state.recordBuf = [];
+  state.message = "";
+}
+
+/** @a: feed the register's keys `count` times. A key that fails (bell) stops the whole macro, like Vim. */
+function runMacro(state: VimState, reg: string, count: number, events: VimEvent[]): void {
+  const r = state.registers[reg];
+  if (!r) { setError(state, `E35: No register ${reg}`); bell(state, events); return; }
+  state.lastMacro = reg;
+  if (macroDepth >= MACRO_MAX_DEPTH) { macroAbort = true; return; }
+  const toks = tokenize(r.text.join("\n"));
+  if (macroDepth === 0) { macroAbort = false; macroKeys = 0; }
+  macroDepth++;
+  try {
+    for (let n = 0; n < count && !macroAbort; n++) {
+      for (const t of toks) {
+        if (macroAbort || ++macroKeys > MACRO_MAX_KEYS) { macroAbort = true; break; }
+        const ev = handleKey(state, t);
+        events.push(...ev);
+        if (ev.some((e) => e.type === "bell")) macroAbort = true;
+      }
+    }
+  } finally {
+    macroDepth--;
+    if (macroDepth === 0) macroAbort = false;
+  }
+}
+
 /** Feed a key string like "ci\"world<Esc>". */
 export function feedKeys(state: VimState, keys: string): VimEvent[] {
   const events: VimEvent[] = [];
@@ -73,9 +109,14 @@ export function feedKeys(state: VimState, keys: string): VimEvent[] {
 }
 
 let repeating = 0; // > 0 while replaying '.'
+let macroDepth = 0; // > 0 while running a macro
+let macroAbort = false; // set by a failing key: Vim stops the whole macro there
+const MACRO_MAX_DEPTH = 50, MACRO_MAX_KEYS = 20000;
+let macroKeys = 0;
 
 export function handleKey(state: VimState, key: string): VimEvent[] {
   const events: VimEvent[] = [];
+  if (state.recording && macroDepth === 0) (state.recordBuf ??= []).push(key);
   try {
     switch (state.mode) {
       case "insert": insertKey(state, key, events); break;
@@ -181,7 +222,8 @@ function parseNormal(keys: string[], visual: boolean, profile: string): Parsed {
   else if (k === "g") {
     const n = keys[i + 1];
     if (n === undefined) return inc(false);
-    if (n === "~" || n === "u" || n === "U") { op = "g" + n; i += 2; }
+    if (n === "~" || n === "u" || n === "U" || n === "c") { op = "g" + n; i += 2; }
+    else if (n === "s" && profile === "lazyvim") return parseSurround(keys, i + 2, reg, c1.n, visual);
   }
   const allowHL = profile === "neovim";
   if (op && visual) return { status: "ok", cmd: { reg, count: c1.n, op, keys: [] }, kind: "visual-op" };
@@ -245,9 +287,49 @@ function parseNormal(keys: string[], visual: boolean, profile: string): Parsed {
   return invalid();
 }
 
+/** mini.surround: gsa{motion}{char} (Visual: gsa{char}), gsd{char}, gsr{old}{new}. */
+function parseSurround(keys: string[], i: number, reg: string | null, count: number, visual: boolean): Parsed {
+  const m = keys[i];
+  if (m === undefined) return { status: "incomplete", opPending: false };
+  const esc = (k: string | undefined) => k === "<Esc>" || k === "<C-c>";
+  if (m === "d" || m === "r") {
+    const need = m === "d" ? 1 : 2;
+    const chars = keys.slice(i + 1, i + 1 + need);
+    if (chars.some(esc)) return { status: "invalid", silent: true };
+    if (chars.length < need) return { status: "incomplete", opPending: true };
+    return { status: "ok", cmd: { reg, count, op: null, keys: ["gs" + m, ...chars] }, kind: "action" };
+  }
+  if (m !== "a") return { status: "invalid", silent: false };
+  if (visual) {
+    const ch = keys[i + 1];
+    if (ch === undefined) return { status: "incomplete", opPending: false };
+    if (esc(ch)) return { status: "invalid", silent: true };
+    return { status: "ok", cmd: { reg, count, op: "gsa" + ch, keys: [] }, kind: "visual-op" };
+  }
+  const c2 = readCount(keys, i + 1);
+  let j = c2.i;
+  const total = count && c2.n ? count * c2.n : count || c2.n;
+  if (j >= keys.length) return { status: "incomplete", opPending: true };
+  if (esc(keys[j])) return { status: "invalid", silent: true };
+  let l: number | "incomplete" | "invalid";
+  let kind: ParseKind;
+  if (keys[j] === "i" || keys[j] === "a") { l = objectLen(keys, j); kind = "op-object"; }
+  else { l = motionLen(keys, j, false); kind = "op-motion"; }
+  if (l === "incomplete") return { status: "incomplete", opPending: true };
+  if (l === "invalid") return { status: "invalid", silent: false };
+  const motion = keys.slice(j, j + l);
+  j += l;
+  const ch = keys[j];
+  if (ch === undefined) return { status: "incomplete", opPending: true };
+  if (esc(ch)) return { status: "invalid", silent: true };
+  return { status: "ok", cmd: { reg, count: total, op: "gsa" + ch, keys: motion }, kind };
+}
+
 // ───────────────────────── normal / visual input ─────────────────────────
 
 function normalKey(state: VimState, key: string, events: VimEvent[]): void {
+  // q while recording stops it (the q itself isn't part of the macro)
+  if (key === "q" && state.recording && state.keybuf.length === 0 && macroDepth === 0) { stopRecording(state); return; }
   if (state.keybuf.length === 0 && !isVisual(state.mode)) {
     state.message = "";
     state.messageIsError = false;
@@ -379,7 +461,7 @@ function execOperator(state: VimState, cmd: NormalCmd, kind: ParseKind, events: 
     const l2 = Math.min(lines.length - 1, cur.line + n - 1);
     range = { type: "line", l1: cur.line, l2, start: { ...cur } };
   } else if (kind === "op-object") {
-    const o = textObject(lines, cur, cmd.keys, cmd.count);
+    const o = textObject(lines, cur, cmd.keys, cmd.count, state.options.profile);
     if (!o) { bell(state, events); return; }
     range = rangeFromObject(state, o, op);
   } else {
@@ -451,7 +533,7 @@ function exitVisual(state: VimState): void {
 }
 
 function execVisualObject(state: VimState, cmd: NormalCmd, events: VimEvent[]): void {
-  const o = textObject(state.lines, state.cursor, cmd.keys, cmd.count);
+  const o = textObject(state.lines, state.cursor, cmd.keys, cmd.count, state.options.profile);
   if (!o) { bell(state, events); return; }
   const vs = state.visualStart ?? state.cursor;
   const single = cmpPos(vs, state.cursor) === 0;
@@ -725,6 +807,13 @@ function execAction(state: VimState, cmd: NormalCmd, events: VimEvent[]): void {
     if (!repeating && op !== "y") state.lastChange = { cmd: { ...cmd }, insertText: state.lastChange?.insertText ?? null, insertBackspaces: 0 };
   };
   switch (k) {
+    case "gsd": case "gsr": {
+      beginChange(state);
+      if (k === "gsd" ? deleteSurround(state, k2!) : replaceSurround(state, k2!, cmd.keys[2]!)) recordSimple();
+      else bell(state, events);
+      finishChange(state);
+      return;
+    }
     case "i": case "a": case "I": case "A": case "<Insert>": {
       beginChange(state);
       let p: Pos;
@@ -898,8 +987,21 @@ function execAction(state: VimState, cmd: NormalCmd, events: VimEvent[]): void {
       return;
     }
     case "H": case "L": return profileKey(state, k, events);
-    case "q": case "@": case "m": case "'": case "`": case "U": case "<C-o>": case "<C-i>": case "<Tab>": {
-      const what: Record<string, string> = { q: "Macros", "@": "Macros", m: "Marks", "'": "Marks", "`": "Marks", U: "Line undo (U)", "<C-o>": "The jump list", "<C-i>": "The jump list", "<Tab>": "The jump list" };
+    case "q": {
+      if (!/^[a-zA-Z0-9"]$/.test(k2 ?? "")) { bell(state, events); return; }
+      state.recording = k2!;
+      state.recordBuf = [];
+      state.message = `recording @${k2!.toLowerCase()}`;
+      return;
+    }
+    case "@": {
+      const reg = k2 === "@" ? state.lastMacro : k2;
+      if (!reg) { setError(state, "E748: No previously used register"); bell(state, events); return; }
+      runMacro(state, reg.toLowerCase(), count1, events);
+      return;
+    }
+    case "m": case "'": case "`": case "U": case "<C-o>": case "<C-i>": case "<Tab>": {
+      const what: Record<string, string> = { m: "Marks", "'": "Marks", "`": "Marks", U: "Line undo (U)", "<C-o>": "The jump list", "<C-i>": "The jump list", "<Tab>": "The jump list" };
       state.message = `${what[k]} are not simulated yet (see Later)`;
       return;
     }
