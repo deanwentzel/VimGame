@@ -5,30 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Learn Neovim and LazyVim, and get faster at typing code.">
   <meta name="color-scheme" content="dark light">
-  <title>VimType</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2316181d'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' text-anchor='middle' fill='%23e2b714'%3Evt%3C/text%3E%3C/svg%3E">
+  <title>VimGame</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2316181d'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' text-anchor='middle' fill='%23e2b714'%3Evg%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="./app.css">
 </head>
 <body>
   <a class="skip" href="#app" onclick="document.getElementById('app').focus();return false;">Skip to content</a>
   <div id="notice"></div>
   <header class="top">
-    <a class="brand" href="#/">vim<b>type</b></a>
+    <a class="brand" href="#/">vim<b>game</b></a>
     <nav class="main" aria-label="Main">
       <a href="#/lessons">Lessons</a>
       <a href="#/practice">Practice</a>
       <a href="#/games">Games</a>
-      <a href="#/cheatsheet">Cheat sheet</a>
+      <a href="#/cheatsheet" title="Cheat sheet. Alt+C (or ? outside editors) opens it on top of any page.">Cheat sheet</a>
       <a href="#/stats">Stats</a>
       <a href="#/settings">Settings</a>
     </nav>
     <div class="top-right">
-      <button class="btn small ghost" id="menu-btn" type="button" title="Menu (Alt+M)">Menu</button>
-      <button class="btn small ghost" id="cs-btn" type="button" title="Cheat sheet (Alt+C, or ? outside editors)">Cheat sheet</button>
+      <a class="today-time" id="today-time" href="#/stats" title="Practice time today"></a>
     </div>
   </header>
   <main id="app" tabindex="-1"><p class="dim">Loading…</p></main>
-  <noscript><p style="padding:2rem">VimType needs JavaScript.</p></noscript>
+  <noscript><p style="padding:2rem">VimGame needs JavaScript.</p></noscript>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

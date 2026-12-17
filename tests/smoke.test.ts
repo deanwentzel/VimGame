@@ -32,7 +32,7 @@ function key(target: unknown, k: string, o: { ctrlKey?: boolean; code?: string; 
 function typeText(target: unknown, s: string): void { for (const ch of s) key(target, ch === "\n" ? "Enter" : ch); }
 
 const ROUTES = ["/", "/lessons", "/lessons/t1/t1-l1", "/lessons/t3/t3-l2", "/lessons/t7/t7-l1", "/practice", "/practice/typing", "/practice/typing?symbols=1", "/practice/vimtest", "/practice/drill", "/practice/drill?cmd=dw", "/practice/drill?warmup=1", "/practice/drill?lesson=t2-l1",
-  "/practice/mixed", "/practice/sandbox", "/practice/weak", "/practice/workspace", "/games", "/games/shooter", "/games/shooter-vim", "/games/overflow", "/games/ghost", "/games/daily", "/games/nope",
+  "/practice/mixed", "/practice/sandbox", "/practice/weak", "/practice/workspace", "/games", "/games/shooter", "/games/shooter-vim", "/games/overflow", "/games/ghost", "/games/daily", "/games/snake", "/games/bughunt", "/games/jumphunt", "/games/objdrop", "/games/registers", "/games/dotgolf", "/games/search", "/games/nope",
   "/cheatsheet", "/stats", "/settings", "/keyboard-check", "/validate"];
 
 test("every route mounts without errors", async () => {
@@ -114,7 +114,7 @@ test("lesson task accepts keys; typing test runs; sandbox edits; workspace opens
 test("games start and take input", async () => {
   const { render } = await import("../src/router");
   const app = win.document.getElementById("app")!;
-  for (const id of ["shooter", "shooter-vim", "overflow", "daily", "ghost"]) {
+  for (const id of ["shooter", "shooter-vim", "overflow", "daily", "ghost", "snake", "bughunt", "jumphunt", "objdrop", "registers", "dotgolf", "search"]) {
     win.location.hash = `#/games/${id}`;
     await render(); await sleep(20);
     [...app.querySelectorAll("button")].find((b) => b.textContent === "Start")!.click();
@@ -125,6 +125,7 @@ test("games start and take input", async () => {
     const t2 = app.querySelector(".typing-area, .editor, .game-area") ?? target;
     typeText(t2, "dd abc");
     key(t2, "Escape");
+    if (id === "snake" || id === "bughunt") { typeText(t2, "ljkh"); key(t2, "ArrowUp"); await sleep(400); }
     await sleep(120);
     assert.deepEqual(errors, [], `errors in game ${id}`);
   }
@@ -192,5 +193,22 @@ test("typing box: the newline marker and its caret stay on the line being finish
   key(box.area, "Enter");
   assert.equal(box.area.querySelector(".caret")!.textContent, "c", "Enter skips the indentation (auto-indent)");
   box.el.remove();
+  assert.deepEqual(errors, []);
+});
+
+test("practice time counts while active on a practice page", async () => {
+  const { render } = await import("../src/router");
+  const { todayMinutes } = await import("../src/activity");
+  win.location.hash = "#/practice/sandbox";
+  await render(); await sleep(20);
+  const before = todayMinutes();
+  for (let i = 0; i < 3; i++) { key(win.document.body, "j"); await sleep(1000); }
+  assert.ok(todayMinutes() > before, "time went up");
+  assert.match(win.document.getElementById("today-time")!.textContent ?? "", /min/);
+  win.location.hash = "#/stats";
+  await render(); await sleep(20);
+  const before2 = todayMinutes();
+  await sleep(1300);
+  assert.equal(todayMinutes(), before2, "stats page doesn't count");
   assert.deepEqual(errors, []);
 });

@@ -38,7 +38,7 @@ const page: Page = {
     };
     render();
     mount(root, h("h1", null, "Keyboard check"),
-      h("p", null, "VimType needs a few Ctrl shortcuts. Press each one in the box. Anything your browser keeps for itself won't light up."),
+      h("p", null, "VimGame needs a few Ctrl shortcuts. Press each one in the box. Anything your browser keeps for itself won't light up."),
       box, h("div", { style: "margin:1rem 0" }, grid),
       h("p", { class: "dim" }, ALWAYS_RESERVED),
       h("div", { class: "row" }, button("Done", finish, "btn primary")));

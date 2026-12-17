@@ -1,4 +1,4 @@
-// Build for VimType.
+// Build for VimGame.
 //   node scripts/build.mjs                 -> one dev build into dist-dev/
 //   node scripts/build.mjs --watch         -> rebuild on save
 //   node scripts/build.mjs --watch --serve -> rebuild on save + serve http://localhost:8000
@@ -45,7 +45,7 @@ if (args.has("--watch")) {
   await ctx.watch();
   if (args.has("--serve")) {
     const { port } = await ctx.serve({ servedir: outdir, port: PORT });
-    console.log(`\n  VimType dev server: http://localhost:${port}/\n`);
+    console.log(`\n  VimGame dev server: http://localhost:${port}/\n`);
   }
 } else {
   await esbuild.build(options);

@@ -3,8 +3,12 @@
 import { applyTheme, store, settings } from "./app";
 import { route, render, currentPath, go } from "./router";
 import { installHotkeys, onHotkey } from "./hotkeys";
-import { h, mount, button } from "./ui/dom";
+import { h, mount, button, toast } from "./ui/dom";
 import { openCheatsheetOverlay } from "./pages/cheatsheet-overlay";
+import { installActivity, onTimeChange, todayMinutes, isCounting } from "./activity";
+import { fmtMinutes } from "./time";
+import { newlyEarned } from "./achievements";
+import { sound } from "./ui/sound";
 
 applyTheme();
 store.subscribe((area) => { if (area === "settings") applyTheme(); });
@@ -49,8 +53,40 @@ function openMenu(): void {
 
 onHotkey("menu", openMenu);
 onHotkey("cheatsheet", () => openCheatsheetOverlay());
-document.getElementById("menu-btn")?.addEventListener("click", openMenu);
-document.getElementById("cs-btn")?.addEventListener("click", () => openCheatsheetOverlay());
+installActivity();
+function renderTodayTime(): void {
+  const el = document.getElementById("today-time");
+  if (!el) return;
+  const min = todayMinutes(), goal = settings().dailyGoal;
+  const done = goal > 0 && min >= goal;
+  el.textContent = goal > 0 ? `${done ? "✓ " : ""}${Math.floor(min)}/${goal} min` : fmtMinutes(min);
+  el.style.setProperty("--p", String(goal > 0 ? Math.min(1, min / goal) : 0));
+  el.classList.toggle("done", done);
+  el.classList.toggle("counting", isCounting());
+  el.title = `Practice time today: ${fmtMinutes(min)}${goal ? ` of your ${goal} min goal` : ""}${isCounting() ? " (counting)" : ""}. Click for stats.`;
+}
+onTimeChange(renderTodayTime);
+store.subscribe((a) => { if (a === "stats" || a === "settings") renderTodayTime(); });
+renderTodayTime();
+
+// Achievements: anything already earned before this load is recorded silently; new ones get a toast.
+function awardAchievements(announce: boolean): void {
+  const got = newlyEarned(store.data);
+  if (!got.length) return;
+  const now = Date.now();
+  store.update("meta", (m) => { m.achievements ??= {}; for (const a of got) m.achievements[a.id] ??= now; });
+  if (!announce) return;
+  toast(got.length === 1 ? `${got[0]!.icon} Achievement unlocked: ${got[0]!.title}` : `🏆 ${got.length} achievements unlocked: ${got.map((a) => a.title).join(", ")}`, "good", 4500);
+  sound("level");
+}
+awardAchievements(false);
+let achTimer = 0;
+store.subscribe((a) => {
+  if (a !== "progress" && a !== "stats" && a !== "settings") return;
+  clearTimeout(achTimer);
+  achTimer = window.setTimeout(() => awardAchievements(true), 700);
+});
+
 
 if (!store.persistent) {
   mount(document.getElementById("notice")!, h("div", { class: "notice-bar", role: "status" }, "Your browser is blocking local storage, so progress will not be saved after you close this tab."));

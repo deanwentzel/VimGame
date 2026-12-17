@@ -14,6 +14,13 @@ const LOADERS: Record<string, () => Promise<Start>> = {
   overflow: () => import("../games/overflow").then((m) => m.overflowGame),
   ghost: () => import("../games/ghost").then((m) => (ctx: GameCtx) => m.ghostRace(ctx)),
   daily: () => import("../games/daily").then((m) => m.daily),
+  snake: () => import("../games/snake").then((m) => m.snakeGame),
+  jumphunt: () => import("../games/jumphunt").then((m) => m.jumpHunt),
+  objdrop: () => import("../games/objdrop").then((m) => m.objDrop),
+  registers: () => import("../games/registers").then((m) => m.registerJuggler),
+  dotgolf: () => import("../games/dotgolf").then((m) => m.dotGolf),
+  search: () => import("../games/jumphunt").then((m) => m.searchRescue),
+  bughunt: () => import("../games/bughunt").then((m) => m.bugHunt),
 };
 
 let difficulty: Difficulty = "normal";

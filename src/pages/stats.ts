@@ -1,6 +1,8 @@
 // Stats and progress dashboard (spec §14).
 
 import type { Page } from "../router";
+import { todayCard } from "../ui/timecard";
+import { achievementsSection } from "../ui/achievements-view";
 import { h, mount, keycaps, starsText, fmtMs } from "../ui/dom";
 import { store } from "../app";
 import { lineChart, barChart, heatStrip } from "../ui/chart";
@@ -60,6 +62,8 @@ const page: Page = {
 
       mount(root,
         h("div", { class: "row spread" }, h("h1", null, "Stats"), rangeSeg),
+        h("div", { style: "margin-bottom:1rem" }, todayCard()),
+        h("div", { style: "margin-bottom:1rem" }, achievementsSection()),
         h("div", { class: "grid small", style: "margin-bottom:1rem" },
           h("div", { class: "card" }, h("div", { class: "big" }, String(typing.length)), h("div", { class: "dim" }, "typing tests")),
           h("div", { class: "card" }, h("div", { class: "big" }, `${Math.round(avg(typing.map((t) => t.accuracy)))}%`), h("div", { class: "dim" }, "avg accuracy")),

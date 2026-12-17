@@ -1,16 +1,31 @@
 // App state + localStorage persistence (spec §15).
 //
-// - One key per area: vimtype:v1:<area>, each stored as { v: schemaVersion, data }.
+// - One key per area: vimgame:v1:<area>, each stored as { v: schemaVersion, data }.
+//   Data saved under the app's old name (vimtype:v1:) is moved over on first load.
 // - Every save is read-modify-write: read the stored value, apply only this change, write back.
 //   Combined with the `storage` event listener this keeps several open tabs from overwriting each
 //   other (spec §15 "Multiple tabs").
 // - If localStorage is unavailable the app runs in memory and shows a notice.
 
-import type { StoreData, Settings, Progress, CheatsheetData, Stats, SrsItem, Ghost } from "./types";
+import type { Activity, StoreData, Settings, Progress, CheatsheetData, Stats, SrsItem, Ghost } from "./types";
 import { emptyStats } from "./typing/stats";
 
 export const SCHEMA_VERSION = 1;
-const PREFIX = "vimtype:v1:";
+const PREFIX = "vimgame:v1:";
+const OLD_PREFIXES = ["vimtype:v1:"];
+const BACKUP_APPS = ["vimgame", "vimtype"];
+
+/** Move areas saved under an old key prefix to the current one (only where nothing new exists yet). */
+export function migrateKeys(storage: Storage): void {
+  try {
+    for (const old of OLD_PREFIXES) for (const a of AREAS) {
+      const v = storage.getItem(old + a);
+      if (v === null) continue;
+      if (storage.getItem(PREFIX + a) === null) storage.setItem(PREFIX + a, v);
+      storage.removeItem(old + a);
+    }
+  } catch { /* storage full or blocked: keep the old keys */ }
+}
 export type Area = keyof StoreData;
 export const AREAS: Area[] = ["settings", "progress", "stats", "srs", "ghosts", "cheatsheet", "meta"];
 
@@ -26,7 +41,7 @@ export function defaultSettings(): Settings {
     hintMode: "progressive",
     keyboardLayout: "qwerty", sound: true, volume: 0.4, keyClick: false, errorSound: true, comboSound: true,
     reducedMotion: false, comboFlash: true, screenShake: false, unlockAll: false, exportReminder: true,
-    logLookups: true, keymap: {},
+    logLookups: true, dailyGoal: 10, keymap: {},
   };
 }
 
@@ -39,7 +54,7 @@ export function defaultData(): StoreData {
     srs: {},
     ghosts: [],
     cheatsheet: { stars: [], notes: {}, custom: [], lastQuery: "", lastFilters: {} },
-    meta: { lastExport: 0, firstVisit: now, keyboardChecked: false, blockedKeys: [] },
+    meta: { lastExport: 0, firstVisit: now, keyboardChecked: false, blockedKeys: [], achievements: {} },
   };
 }
 
@@ -88,6 +103,7 @@ export class Store {
   constructor(storage?: Storage | null) {
     this.storage = storage === undefined ? storageAvailable() : storage;
     this.data = defaultData();
+    if (this.storage) migrateKeys(this.storage);
     for (const a of AREAS) this.data[a] = this.read(a) as never;
     if (typeof window !== "undefined" && this.storage) {
       window.addEventListener("storage", (e) => {
@@ -154,17 +170,17 @@ export class Store {
   exportJson(): string {
     const data: Partial<StoreData> = {};
     for (const a of AREAS) data[a] = this.read(a) as never;
-    return JSON.stringify({ app: "vimtype", schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data }, null, 1);
+    return JSON.stringify({ app: "vimgame", schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data }, null, 1);
   }
 
   importJson(json: string, mode: "replace" | "merge"): { ok: true } | { ok: false; error: string } {
     let parsed: unknown;
     try { parsed = JSON.parse(json); } catch { return { ok: false, error: "Not valid JSON." }; }
     const p = parsed as { app?: string; schemaVersion?: number; data?: Partial<StoreData> };
-    if (!p || p.app !== "vimtype" || typeof p.schemaVersion !== "number" || !p.data || typeof p.data !== "object") {
-      return { ok: false, error: "This is not a VimType backup file." };
+    if (!p || !BACKUP_APPS.includes(p.app ?? "") || typeof p.schemaVersion !== "number" || !p.data || typeof p.data !== "object") {
+      return { ok: false, error: "This is not a VimGame backup file." };
     }
-    if (p.schemaVersion > SCHEMA_VERSION) return { ok: false, error: "This backup is from a newer version of VimType." };
+    if (p.schemaVersion > SCHEMA_VERSION) return { ok: false, error: "This backup is from a newer version of VimGame." };
     for (const a of AREAS) {
       const incomingRaw = p.data[a];
       if (incomingRaw === undefined) continue;
@@ -234,7 +250,10 @@ export function mergeArea<K extends Area>(area: K, cur: StoreData[K], inc: Store
       for (const [k, v] of Object.entries(n.commandStats)) if (!c.commandStats[k] || v.attempts > c.commandStats[k]!.attempts) c.commandStats[k] = v;
       for (const [k, v] of Object.entries(n.days)) {
         const d = c.days[k];
-        c.days[k] = d ? { minutes: Math.max(d.minutes, v.minutes), sessions: Math.max(d.sessions, v.sessions), bestWpm: Math.max(d.bestWpm, v.bestWpm) } : v;
+        if (!d) { c.days[k] = v; continue; }
+        const byArea = { ...v.byArea };
+        for (const [a, m] of Object.entries(d.byArea ?? {})) byArea[a as Activity] = Math.max(byArea[a as Activity] ?? 0, m);
+        c.days[k] = { minutes: Math.max(d.minutes, v.minutes), sessions: Math.max(d.sessions, v.sessions), bestWpm: Math.max(d.bestWpm, v.bestWpm), byArea };
       }
       for (const [k, v] of Object.entries(n.pbs)) if (!c.pbs[k] || v.wpm > c.pbs[k]!.wpm) c.pbs[k] = v;
       for (const [k, v] of Object.entries(n.games)) {
@@ -272,6 +291,7 @@ export function mergeArea<K extends Area>(area: K, cur: StoreData[K], inc: Store
       const c = cur as StoreData["meta"], n = inc as StoreData["meta"];
       c.firstVisit = Math.min(c.firstVisit, n.firstVisit);
       c.lastExport = Math.max(c.lastExport, n.lastExport);
+      for (const [k, t] of Object.entries(n.achievements ?? {})) c.achievements[k] = Math.min(c.achievements[k] ?? t, t);
       return;
     }
   }

@@ -65,7 +65,7 @@ const page: Page = {
           field("Interface font size", num("uiFontSize", 12, 28)),
           field("Line height", num("lineHeight", 1.1, 2.2, 0.1))),
         section("Nerd Font icons",
-          h("p", { class: "dim", style: "margin:0" }, "A Nerd Font is a normal programming font with thousands of icons added. The letters look the same as the original font; the difference is the icons, which LazyVim uses in the file explorer, buffer tabs, status line, pickers and which-key. VimType ships just the icons it needs (about 4 KB), so they work without installing anything."),
+          h("p", { class: "dim", style: "margin:0" }, "A Nerd Font is a normal programming font with thousands of icons added. The letters look the same as the original font; the difference is the icons, which LazyVim uses in the file explorer, buffer tabs, status line, pickers and which-key. VimGame ships just the icons it needs (about 4 KB), so they work without installing anything."),
           h("div", { class: "nf-preview", "aria-label": "Nerd Font icon examples" }, ...PREVIEW.map(([label, i]) => h("div", null, h("i", { class: "ni", style: `color:${i.color}`, "aria-hidden": "true" }, i.glyph), h("span", null, label)))),
           bool("nerdIcons", "Show icons in the LazyVim workspace"),
           h("p", { class: "dim", style: "margin:0" }, "For real Neovim, install one from nerdfonts.com (JetBrainsMono Nerd Font is a popular pick) and select it in your terminal's font settings. If you have one installed, you can also pick it as the font above.")),
@@ -100,6 +100,9 @@ const page: Page = {
         section("Keyboard",
           field("Layout (for the heatmap)", select(s.keyboardLayout, [["qwerty", "QWERTY"], ["dvorak", "Dvorak"], ["colemak", "Colemak"]], (v) => setSetting("keyboardLayout", v), "Layout")),
           h("a", { class: "btn small", href: "#/keyboard-check" }, "Run the keyboard check")),
+        section("Practice",
+          field("Daily goal", select(s.dailyGoal, [[0, "Off"], [5, "5 minutes"], [10, "10 minutes"], [15, "15 minutes"], [20, "20 minutes"], [30, "30 minutes"], [45, "45 minutes"], [60, "1 hour"]], (v) => setSetting("dailyGoal", v), "Daily goal"),
+            "Time counts in lessons, practice and games while you're active. Shown at the top right.")),
         section("Sound",
           bool("sound", "Sound effects"),
           field("Volume", num("volume", 0, 1, 0.1)),
@@ -114,7 +117,7 @@ const page: Page = {
           h("p", { class: "dim" }, store.data.meta.lastExport ? `Last backup: ${new Date(store.data.meta.lastExport).toLocaleDateString()}` : "No backup yet. Browser data can be wiped, so export now and then."),
           h("div", { class: "row" },
             button("Export backup", () => {
-              download(`vimtype-backup-${todayKey()}.json`, store.exportJson());
+              download(`vimgame-backup-${todayKey()}.json`, store.exportJson());
               store.update("meta", (m) => { m.lastExport = Date.now(); });
               toast("Backup downloaded", "good");
             }, "btn primary"),

@@ -93,8 +93,7 @@ export function recordAttempt(task: AnyTask, keystrokes: number, ms: number, hin
       if (passed) c.success++;
       c.msSum += ms;
     }
-    const d = (s.days[todayKey()] ??= { minutes: 0, sessions: 0, bestWpm: 0 });
-    d.minutes += ms / 60000;
+    s.days[todayKey()] ??= { minutes: 0, sessions: 0, bestWpm: 0 }; // time is tracked by activity.ts
   });
   return { passed, stars: st, score, firstPass, lessonCompleted };
 }

@@ -52,7 +52,7 @@ export function recordTyping(stats: Stats, st: TypingState, session: TypingSessi
 export function addDay(stats: Stats, ms: number, wpm = 0): void {
   const d = todayKey();
   const day = stats.days[d] ?? { minutes: 0, sessions: 0, bestWpm: 0 };
-  day.minutes += ms / 60000;
+  void ms; // time is tracked by activity.ts
   day.sessions++;
   day.bestWpm = Math.max(day.bestWpm, wpm);
   stats.days[d] = day;

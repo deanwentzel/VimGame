@@ -71,3 +71,23 @@ test("rejects non-backup files", () => {
   assert.equal(s.importJson("{}", "merge").ok, false);
   assert.equal(s.importJson("not json", "merge").ok, false);
 });
+
+test("data saved under the old VimType name moves to the new keys", () => {
+  const storage = new MemStorage();
+  storage.setItem("vimtype:v1:cheatsheet", JSON.stringify({ v: 1, data: { stars: ["dw"] } }));
+  storage.setItem("vimtype:v1:settings", JSON.stringify({ v: 1, data: { dailyGoal: 20 } }));
+  storage.setItem("vimgame:v1:settings", JSON.stringify({ v: 1, data: { dailyGoal: 5 } }));
+  const s = new Store(storage);
+  assert.deepEqual(s.data.cheatsheet.stars, ["dw"], "old data carried over");
+  assert.equal(s.data.settings.dailyGoal, 5, "newer data under the new name wins");
+  assert.equal(storage.getItem("vimtype:v1:cheatsheet"), null, "old keys removed");
+  assert.ok(storage.getItem("vimgame:v1:cheatsheet"));
+});
+
+test("backups from both the old and new app name import", () => {
+  const s = new Store(new MemStorage());
+  const old = JSON.stringify({ app: "vimtype", schemaVersion: 1, data: { cheatsheet: { stars: ["x"] } } });
+  assert.deepEqual(s.importJson(old, "merge"), { ok: true });
+  assert.match(s.exportJson(), /"app": "vimgame"/);
+  assert.equal(s.importJson(JSON.stringify({ app: "other", schemaVersion: 1, data: {} }), "merge").ok, false);
+});

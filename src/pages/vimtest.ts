@@ -101,7 +101,7 @@ const page: Page = {
           s.vim.push({ id: uid(), createdAt: Date.now(), kind: "vim-test", variant, score, tasks: outs.length, keystrokes: keys, par, durationMs: Math.round(ms), accuracy: outs.length ? Math.round((solved.length / outs.length) * 100) : 0 });
           if (s.vim.length > 500) s.vim.splice(0, s.vim.length - 500);
           const d = (s.days[todayKey()] ??= { minutes: 0, sessions: 0, bestWpm: 0 });
-          d.minutes += ms / 60000; d.sessions++;
+          d.sessions++; // time is tracked by activity.ts
         });
         mount(root, h("h1", null, "Results"),
           h("div", { class: "card stack" },

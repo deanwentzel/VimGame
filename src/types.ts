@@ -1,4 +1,4 @@
-// All shared data schemas for VimType (spec §2: defined once, here).
+// All shared data schemas for VimGame (spec §2: defined once, here).
 
 // ───────────────────────── Vim engine ─────────────────────────
 
@@ -352,6 +352,8 @@ export interface Settings {
   unlockAll: boolean;
   exportReminder: boolean;
   logLookups: boolean;
+  /** Daily practice goal in minutes (0 = off). */
+  dailyGoal: number;
   keymap: Record<string, string>;   // LazyVim action id -> keys (overrides)
 }
 
@@ -395,7 +397,9 @@ export interface VimSession {
   accuracy: number;
 }
 
-export interface DayAgg { minutes: number; sessions: number; bestWpm: number }
+export type Activity = "lessons" | "typing" | "vim" | "games";
+/** minutes = active practice time (activity.ts); byArea splits it up. */
+export interface DayAgg { minutes: number; sessions: number; bestWpm: number; byArea?: Partial<Record<Activity, number>> }
 
 export interface Stats {
   typing: TypingSession[];
@@ -440,7 +444,7 @@ export interface StoreData {
   srs: Record<string, SrsItem>;
   ghosts: Ghost[];
   cheatsheet: CheatsheetData;
-  meta: { lastExport: number; firstVisit: number; keyboardChecked: boolean; blockedKeys: string[] };
+  meta: { lastExport: number; firstVisit: number; keyboardChecked: boolean; blockedKeys: string[]; achievements: Record<string, number> };
 }
 
 // ───────────────────────── Themes (§17) ─────────────────────────

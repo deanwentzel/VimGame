@@ -1,4 +1,5 @@
 import type { Page } from "../router";
+import { todayCard } from "../ui/timecard";
 import { h, button, starsText, keycaps, put } from "../ui/dom";
 import { store } from "../app";
 import { nextLesson, totalStars } from "../progress";
@@ -33,6 +34,7 @@ const page: Page = {
       d.settings.exportReminder && daysSinceExport > 30 && completed > 0 ? h("div", { class: "card", style: "margin-bottom:1rem" },
         h("div", { class: "row spread" }, h("span", null, "Your progress lives only in this browser. It's been a while since your last backup."), h("a", { class: "btn small", href: "#/settings" }, "Export backup"))) : null,
       h("div", { class: "grid" },
+        todayCard(),
         h("div", { class: "card stack" },
           h("h2", null, nl ? "Continue" : "All lessons done"),
           nl ? h("div", null, h("div", { class: "dim" }, `Track ${track?.number}: ${track?.title}`), h("div", { style: "font-size:1.2rem;margin:0.2rem 0 0.8rem" }, nl.title),

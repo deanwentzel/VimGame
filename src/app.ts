@@ -24,7 +24,7 @@ export function applyTheme(): void {
   root.style.setProperty("--ui-font-size", `${s.uiFontSize}px`);
   root.style.setProperty("--editor-font-size", `${s.editorFontSize}px`);
   root.style.setProperty("--editor-line-height", String(s.lineHeight));
-  if (s.fontFamily && s.fontFamily !== "default") root.style.setProperty("--mono", `"VimType Icons", ${s.fontFamily}`);
+  if (s.fontFamily && s.fontFamily !== "default") root.style.setProperty("--mono", `"VimGame Icons", ${s.fontFamily}`);
   else root.style.removeProperty("--mono");
   const reduced = s.reducedMotion || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   root.classList.toggle("reduced-motion", reduced);

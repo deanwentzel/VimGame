@@ -1,4 +1,4 @@
-# VimType: build progress
+# VimGame: build progress
 
 Working notes for the unattended build (spec §20.1). `spec.md` is frozen; decisions are in
 `DECISIONS.md`, editor differences in `DEVIATIONS.md`.
@@ -68,3 +68,10 @@ each game → stats → settings export/import.
   Nerd Font icons in the workspace (3.9 KB subset) with a Settings preview; sound on by default;
   lesson demos no longer autoplay and have play/pause, step, restart, speed and a seekable
   progress bar. 434 tests passing.
+- 2026-12-17: GitHub Pages deploy; two hjkl games, Snake and Bug Hunt (maze, 2 layouts that
+  alternate per level). 439 tests passing.
+- 2026-12-17: practice-time tracking with a daily goal (header pill, Today card on Home and Stats,
+  7-day bars, goal streak), 27 achievements, renamed to VimGame with storage migration.
+  448 tests passing.
+- 2026-12-17: games Jump Hunt, Search & Rescue, Object Drop, Register Juggler, Dot Golf; counts
+  and w/b in Bug Hunt; achievements for them. 12 games in total. 456 tests passing.

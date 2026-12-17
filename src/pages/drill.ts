@@ -93,7 +93,7 @@ const page: Page = {
         store.update("stats", (s) => {
           s.vim.push({ id: uid(), createdAt: Date.now(), kind: "drill", variant: title, score: ok * 50, tasks: outs.length, keystrokes: outs.reduce((a, o) => a + o.keystrokes, 0), par: outs.reduce((a, o) => a + o.task.par, 0), durationMs: Math.round(ms), accuracy: outs.length ? Math.round((ok / outs.length) * 100) : 0 });
           const d = (s.days[todayKey()] ??= { minutes: 0, sessions: 0, bestWpm: 0 });
-          d.minutes += ms / 60000; d.sessions++;
+          d.sessions++; // time is tracked by activity.ts
           for (const o of outs) for (const id of taskCommands(o.task)) {
             const c = (s.commandStats[id] ??= { attempts: 0, success: 0, msSum: 0 });
             c.attempts++; if (!o.failed) c.success++; c.msSum += o.ms;

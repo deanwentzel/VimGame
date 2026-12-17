@@ -1,6 +1,4 @@
-# VimType
-
-*(Repository: VimGame.)*
+# VimGame
 
 A browser game for learning Neovim with default LazyVim, and for getting faster at typing code.
 Static TypeScript + esbuild, no framework. Everything is stored in your browser (localStorage).

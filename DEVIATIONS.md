@@ -1,6 +1,6 @@
 # Deviations from real Neovim / LazyVim
 
-Known, intentional differences in VimType's fake editor (spec §6.5). The engine targets
+Known, intentional differences in VimGame's fake editor (spec §6.5). The engine targets
 Neovim + default LazyVim (spec §2a). Expected results in `tests/engine.test.ts` were written by
 hand from Neovim/LazyVim behaviour (Neovim is not installed in the build container, so the
 optional headless-nvim golden check was not run).

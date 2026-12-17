@@ -65,7 +65,7 @@ const page: Page = {
         store.update("stats", (s) => {
           s.vim.push({ id: uid(), createdAt: Date.now(), kind: "mixed", variant: "mixed", score, tasks: rounds.length, keystrokes: rounds.reduce((a, x) => a + x.out.keystrokes, 0), par: rounds.reduce((a, x) => a + x.out.task.par, 0), durationMs: Math.round(ms), accuracy: Math.round(avgAcc) });
           const d = (s.days[todayKey()] ??= { minutes: 0, sessions: 0, bestWpm: 0 });
-          d.minutes += ms / 60000; d.sessions++;
+          d.sessions++; // time is tracked by activity.ts
         });
         mount(root, h("h1", null, "Mixed mode: results"), h("div", { class: "card stack" },
           h("div", { class: "row", style: "gap:2.5rem" },

@@ -21,6 +21,8 @@ export interface EditorOpts {
   /** Custom key handler (the LazyVim workspace routes keys itself). */
   feed?: (token: string) => VimEvent[];
   showStatus?: boolean;
+  /** Extra highlighted cells (games: targets). `cls` is added to the character's class. */
+  marks?: () => { line: number; col: number; cls: string }[];
 }
 
 const MODE_CLASS: Record<string, string> = {
@@ -152,6 +154,7 @@ export class Editor {
           if (inSel && (c < text.length || (c === 0 && text.length === 0))) classes[c] += " sel";
         }
       }
+      if (this.opts.marks) for (const m of this.opts.marks()) if (m.line === i && m.col < n) classes[m.col] += ` ${m.cls}`;
       const showCursor = i === curLine && mode !== "command";
       if (showCursor) classes[st.cursor.col] += ` ${cursorCls}`;
       let run = "", cls = classes[0]!;

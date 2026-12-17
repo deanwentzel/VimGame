@@ -63,7 +63,7 @@ export function recordGame(id: string, score: number, acc: number, ms: number): 
     g.runs.push({ id: uid(), at: Date.now(), score, acc: Math.round(acc) });
     if (g.runs.length > 100) g.runs.splice(0, g.runs.length - 100);
     const d = (s.days[todayKey()] ??= { minutes: 0, sessions: 0, bestWpm: 0 });
-    d.minutes += ms / 60000; d.sessions++;
+    d.sessions++; // time is tracked by activity.ts
   });
   return best;
 }
