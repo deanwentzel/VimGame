@@ -1,0 +1,27 @@
+{
+  "name": "vimtype",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Learn Neovim/LazyVim and type code faster — a static browser training game.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/build.mjs --watch --serve",
+    "build": "node scripts/build.mjs --prod",
+    "build:dev": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "node scripts/test.mjs",
+    "validate": "node scripts/validate.mjs",
+    "check": "npm run typecheck && npm test && npm run validate"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "subset-font": "^2.10.0",
+    "typescript": "^7.0.2"
+  }
+}
