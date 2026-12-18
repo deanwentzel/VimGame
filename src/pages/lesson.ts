@@ -8,6 +8,7 @@ import { commandById } from "../data/commands";
 import { tasksForLesson, wsTasksForLesson } from "../data/tasks/index";
 import { store, settings } from "../app";
 import { Editor } from "../vim/render";
+import { highlightLines, langForFile } from "../vim/highlight";
 import { DemoPlayer } from "../vim/demo";
 import { createState } from "../vim/engine";
 import { defaultOptions } from "../vim/profile";
@@ -30,27 +31,47 @@ export function vimOverrides() {
   return { relativenumber: s.relativeNumber, escMapping: s.escMapping, smartEnter: s.smartEnter } as const;
 }
 
-/** Goal preview: the goal text with the changed region (or the goal cursor) highlighted. */
+/** Goal preview: the goal text (syntax-coloured like the editor) with the changed region, or the
+ *  goal cursor, marked. */
 export function goalView(task: Task): HTMLElement {
   const start = task.start.text, goal = task.goal.text;
   const el = h("div", { class: "goal", "aria-label": "Goal" });
+  const lines = goal.split("\n");
+  const lang = settings().syntaxHighlight ? langForFile(task.filename ?? "practice.txt", lines) : null;
+  const syn = lang ? highlightLines(lines, lang) : null;
+  // extra classes per index of `goal`, and where a zero-width marker goes
+  const extra: string[] = new Array(goal.length).fill("");
+  let cursorAt = -1, removedAt = -1;
   if (task.goalCursor && start === goal) {
-    const lines = goal.split("\n");
-    lines.forEach((line, i) => {
-      if (i === task.goalCursor![0]) {
-        const c = task.goalCursor![1];
-        el.append(line.slice(0, c), h("span", { class: "gcur" }, line[c] ?? " "), line.slice(c + 1));
-      } else el.append(line);
-      if (i < lines.length - 1) el.append("\n");
-    });
-    return el;
+    const [line, col] = task.goalCursor;
+    let off = 0;
+    for (let i = 0; i < line; i++) off += lines[i]!.length + 1;
+    if (col < (lines[line]?.length ?? 0)) extra[off + col] = "gcur"; else cursorAt = off + (lines[line]?.length ?? 0);
+  } else {
+    let p = 0;
+    while (p < start.length && p < goal.length && start[p] === goal[p]) p++;
+    let s = 0;
+    while (s < start.length - p && s < goal.length - p && start[start.length - 1 - s] === goal[goal.length - 1 - s]) s++;
+    for (let i = p; i < goal.length - s; i++) extra[i] = "add";
+    if (p === goal.length - s && start.length > goal.length) removedAt = p;
   }
-  let p = 0;
-  while (p < start.length && p < goal.length && start[p] === goal[p]) p++;
-  let s = 0;
-  while (s < start.length - p && s < goal.length - p && start[start.length - 1 - s] === goal[goal.length - 1 - s]) s++;
-  const mid = goal.slice(p, goal.length - s);
-  el.append(goal.slice(0, p), mid ? h("span", { class: "add" }, mid) : (start.length > goal.length ? h("span", { class: "add", title: "text removed here" }, "") : ""), goal.slice(goal.length - s));
+  let off = 0;
+  lines.forEach((line, li) => {
+    let run = "", runCls = "";
+    const flush = () => { if (run) el.append(runCls ? h("span", { class: runCls }, run) : run); run = ""; };
+    for (let c = 0; c <= line.length; c++) {
+      const at = off + c;
+      if (at === removedAt) { flush(); el.append(h("span", { class: "add", title: "text removed here" }, "")); }
+      if (at === cursorAt) { flush(); el.append(h("span", { class: "gcur" }, " ")); }
+      if (c === line.length) break;
+      const cls = `${syn?.[li]?.[c] ?? ""} ${extra[at] ?? ""}`.trim();
+      if (cls !== runCls) { flush(); runCls = cls; }
+      run += line[c];
+    }
+    flush();
+    if (li < lines.length - 1) el.append("\n");
+    off += line.length + 1;
+  });
   if (!goal) el.append(h("span", { class: "dim" }, "(empty buffer)"));
   return el;
 }

@@ -7,15 +7,21 @@ import { store, settings, setSetting } from "../app";
 import { TypingBox } from "../typing/box";
 import { results, type TypingState } from "../typing/engine";
 import { recordTyping, updatePbs, sessionFrom, pbKey } from "../typing/stats";
-import { codeTexts, wordText, sentenceText, numbersText, weakPairText, symbolDrill } from "../typing/textgen";
+import { codeItems, wordText, sentenceText, numbersText, weakPairText, symbolDrill } from "../typing/textgen";
 import { LANG_LABELS, PRESET_LABELS } from "../data/texts/code";
 import { mulberry32, uid } from "../rng";
 import { comboMultiplier } from "../scoring";
 import { lineChart } from "../ui/chart";
+import { highlightCodePoints } from "../vim/highlight";
 import { onHotkey } from "../hotkeys";
 import { sound } from "../ui/sound";
 
 export function generateText(seed: number, approxChars: number, override?: { source?: TextSource | "symbols" }): string {
+  return generate(seed, approxChars, override).text;
+}
+
+/** The passage, plus a syntax class per character when it is code and highlighting is on. */
+function generate(seed: number, approxChars: number, override?: { source?: TextSource | "symbols" }): { text: string; syntax?: string[] } {
   const s = settings();
   const rng = mulberry32(seed);
   const source = override?.source ?? s.textSource;
@@ -23,19 +29,23 @@ export function generateText(seed: number, approxChars: number, override?: { sou
   const words = Math.max(10, Math.ceil(approxChars / 5.5));
   switch (source) {
     case "code": {
-      const out: string[] = [];
+      const out: { text: string; lang?: CodeLang }[] = [];
       let n = 0;
       while (n < approxChars) {
-        const batch = codeTexts(rng, { preset: s.codePreset, languages: s.languages, multiLine: s.multiLine }, 10);
-        for (const t of batch) { out.push(t); n += t.length + 1; if (n >= approxChars) break; }
+        const batch = codeItems(rng, { preset: s.codePreset, languages: s.languages, multiLine: s.multiLine }, 10);
+        for (const t of batch) { out.push(t); n += t.text.length + 1; if (n >= approxChars) break; }
       }
-      return out.join("\n");
+      const text = out.map((t) => t.text).join("\n");
+      if (!s.syntaxHighlight) return { text };
+      const syntax: string[] = [];
+      out.forEach((t, k) => { if (k) syntax.push(""); syntax.push(...highlightCodePoints(t.text, t.lang)); });
+      return { text, syntax };
     }
-    case "words": return wordText(rng, words, prose);
-    case "sentences": return sentenceText(rng, words, prose);
-    case "numbers": return numbersText(rng, Math.ceil(words * 0.8));
-    case "weak": return weakPairText(rng, words, store.data.stats);
-    case "symbols": return symbolDrill(rng, Math.ceil(approxChars / 4), store.data.stats);
+    case "words": return { text: wordText(rng, words, prose) };
+    case "sentences": return { text: sentenceText(rng, words, prose) };
+    case "numbers": return { text: numbersText(rng, Math.ceil(words * 0.8)) };
+    case "weak": return { text: weakPairText(rng, words, store.data.stats) };
+    case "symbols": return { text: symbolDrill(rng, Math.ceil(approxChars / 4), store.data.stats) };
   }
 }
 
@@ -83,6 +93,7 @@ const page: Page = {
           select<CodePreset>(s.codePreset, Object.entries(PRESET_LABELS) as [CodePreset, string][], (v) => { setSetting("codePreset", v); start(); }, "Code preset"),
           toggle("Multi-line", s.multiLine, (v) => { setSetting("multiLine", v); start(); }),
           toggle("Auto-close brackets", s.typingAutoPairs, (v) => { setSetting("typingAutoPairs", v); start(); }),
+          toggle("Syntax colours", s.syntaxHighlight, (v) => { setSetting("syntaxHighlight", v); start(); }),
           h("div", { class: "seg", role: "group", "aria-label": "Languages" }, ...langBtns)) : null,
         !symbols && (s.textSource === "words" || s.textSource === "sentences") ? h("div", { class: "row" },
           toggle("Punctuation", s.punctuation, (v) => { setSetting("punctuation", v); start(); }),
@@ -103,7 +114,8 @@ const page: Page = {
       const timed = symbols || s.testMode === "time";
       const seconds = symbols ? 60 : s.testLength;
       const approx = timed ? Math.max(600, seconds * 25) : s.testLength * 6;
-      let text = generateText(seed, approx, symbols ? { source: "symbols" } : undefined);
+      const gen = generate(seed, approx, symbols ? { source: "symbols" } : undefined);
+      let text = gen.text;
       if (!timed && s.textSource !== "code") text = text.split(" ").slice(0, s.testLength).join(" ");
       const code = !symbols && s.textSource === "code";
       let timer = 0;
@@ -113,7 +125,7 @@ const page: Page = {
         stopOnError: s.stopOnError, suddenDeath: s.suddenDeath, allowBackspace: s.allowBackspace,
         autoPairs: code && s.typingAutoPairs, autoIndent: !s.typeIndentation,
       }, {
-        caret: s.caretStyle, lines: fitTypingLines(holder, s.editorFontSize, s.multiLine && code ? [5, 10] : [3, 6]),
+        caret: s.caretStyle, syntax: gen.syntax, lines: fitTypingLines(holder, s.editorFontSize, s.multiLine && code ? [5, 10] : [3, 6]),
         onStart: () => {
           if (timed) {
             endAt = performance.now() + seconds * 1000;
@@ -125,7 +137,10 @@ const page: Page = {
           const tier = comboMultiplier(st.combo);
           if (tier > lastTier) { sound("combo"); comboPop(); }
           lastTier = tier;
-          if (timed && st.target.length - st.pos < 200) box.extend("\n" + generateText(seed + st.pos, 600, symbols ? { source: "symbols" } : undefined));
+          if (timed && st.target.length - st.pos < 200) {
+            const more = generate(seed + st.pos, 600, symbols ? { source: "symbols" } : undefined);
+            box.extend("\n" + more.text, more.syntax ? ["", ...more.syntax] : undefined);
+          }
           renderLive(st);
         },
         onFinish: (st) => done(st),

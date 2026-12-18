@@ -12,6 +12,8 @@ export interface TypingBoxOpts {
   onStart?: (st: TypingState) => void;
   onEscape?: () => void;
   label?: string;
+  /** Syntax class per character of the target (code tests). Shown on correctly typed characters. */
+  syntax?: string[];
 }
 
 export class TypingBox {
@@ -23,9 +25,11 @@ export class TypingBox {
   private lastPos = 0;
   private ghosted = new Set<number>();
   private idleTimer = 0;
+  private syntax: string[];
 
   constructor(target: string, options: TypingOptions, private opts: TypingBoxOpts = {}) {
     this.st = createTypingState(target, options);
+    this.syntax = opts.syntax ?? [];
     this.ghostEl = h("span", { class: "ghost", "aria-hidden": "true" });
     this.area = h("div", {
       class: `typing-area caret-${opts.caret ?? "line"}`, tabindex: 0, role: "textbox",
@@ -57,6 +61,7 @@ export class TypingBox {
     if (c.auto) cls += " ok";
     if (i === this.st.pos && !this.st.finished) cls += " caret";
     if (this.ghosted.has(i)) cls += " ghosted";
+    if (this.syntax[i]) cls += " " + this.syntax[i];
     s.className = cls.trim();
     if (c.typed !== null && !c.correct && c.ch !== "\n" && c.ch !== " ") s.textContent = c.ch;
   }
@@ -131,8 +136,9 @@ export class TypingBox {
   }
 
   /** Append more text (timed tests that run out). */
-  extend(more: string): void {
+  extend(more: string, syntax?: string[]): void {
     const base = this.st.chars.length;
+    if (syntax) { this.syntax.length = base; syntax.forEach((cls, k) => { this.syntax[base + k] = cls; }); }
     for (const ch of more) this.st.chars.push({ ch, typed: null, correct: false, auto: false, everWrong: false });
     this.st.target += more;
     const end = this.area.lastChild;

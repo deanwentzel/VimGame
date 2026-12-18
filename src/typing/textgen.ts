@@ -104,11 +104,16 @@ export function codePool(o: CodeOpts): CodeText[] {
 
 /** A queue of code passages; naming preset mixes in generated identifiers. */
 export function codeTexts(rng: Rng, o: CodeOpts, count: number): string[] {
+  return codeItems(rng, o, count).map((c) => c.text);
+}
+
+/** Like codeTexts, but keeps each passage's language (for syntax colours). Same RNG sequence. */
+export function codeItems(rng: Rng, o: CodeOpts, count: number): { text: string; lang?: CodeLang }[] {
   const pool = shuffle(rng, [...codePool(o)]);
-  const out: string[] = [];
+  const out: { text: string; lang?: CodeLang }[] = [];
   for (let i = 0; i < count; i++) {
-    if (o.preset === "naming" && !o.multiLine && i % 3 === 2) out.push(identifierLine(rng));
-    else out.push(pool[i % pool.length]!.text);
+    if (o.preset === "naming" && !o.multiLine && i % 3 === 2) out.push({ text: identifierLine(rng) });
+    else { const c = pool[i % pool.length]!; out.push({ text: c.text, lang: c.lang }); }
   }
   return out;
 }

@@ -7,6 +7,7 @@ import { eventToToken } from "../vim/keys";
 import { isBlockedKey } from "../vim/keycount";
 import { modeName } from "../vim/render";
 import { visualSelection } from "../vim/engine";
+import { highlightLines, langForFile, type Tok } from "../vim/highlight";
 import { settings } from "../app";
 import { fileIcon, ICONS, GROUP_ICONS, type Icon } from "./icons";
 import {
@@ -117,7 +118,9 @@ export class WorkspaceView {
       const box = h("div", { class: `ws-win${isCur ? " cur" : ""}`, style: `left:${r.x * 100}%;top:${r.y * 100}%;width:${r.w * 100}%;height:${r.h * 100}%` });
       const visible = Math.max(3, Math.floor(r.h * this.rows) - 1);
       const top = Math.max(0, Math.min(cursor.line - Math.floor(visible / 2), st.lines.length - visible));
-      for (let i = top; i < Math.min(st.lines.length, top + visible); i++) box.appendChild(this.line(st, i, cursor, isCur && ws.focus === "window"));
+      const lang = settings().syntaxHighlight ? langForFile(buf.path || st.filename, st.lines) : null;
+      const syn = lang ? highlightLines(st.lines.slice(0, top + visible), lang) : null;
+      for (let i = top; i < Math.min(st.lines.length, top + visible); i++) box.appendChild(this.line(st, i, cursor, isCur && ws.focus === "window", syn?.[i]));
       box.appendChild(h("div", { class: "wbar" }, (buf.path || "[No Name]") + (st.modified ? " [+]" : "")));
       wins.appendChild(box);
     }
@@ -163,24 +166,29 @@ export class WorkspaceView {
     this.el.replaceChildren(...children.filter((c): c is HTMLElement => !!c));
   }
 
-  private line(st: VimState, i: number, cursor: { line: number; col: number }, active: boolean): HTMLElement {
+  private line(st: VimState, i: number, cursor: { line: number; col: number }, active: boolean, toks?: Tok[]): HTMLElement {
     const text = st.lines[i]!;
     const el = h("div", { class: "wl" }, h("span", { class: "gut" }, i === cursor.line ? String(i + 1) : String(Math.abs(i - cursor.line))));
     const sel = active ? visualSelection(st) : null;
     const n = Math.max(text.length, i === cursor.line ? cursor.col + 1 : 0, 1);
+    // characters with the same classes are merged into one span (or one text node when plain)
+    let run = "", runCls = "";
+    const flush = () => { if (run) el.appendChild(runCls ? h("span", { class: runCls }, run) : document.createTextNode(run)); run = ""; };
     for (let c = 0; c < n; c++) {
       const ch = c < text.length ? text[c]! : " ";
-      let cls = "";
+      let cls: string = toks?.[c] ?? "";
       if (sel) {
         const inSel = sel.type === "line" ? i >= sel.l1 && i <= sel.l2
           : sel.type === "block" ? i >= sel.l1 && i <= sel.l2 && c >= sel.c1 && c <= sel.c2
             : (i > sel.a.line || (i === sel.a.line && c >= sel.a.col)) && (i < sel.b.line || (i === sel.b.line && c < sel.b.col));
-        if (inSel && c < text.length) cls = "sel";
+        if (inSel && c < text.length) cls += " sel";
       }
       if (i === cursor.line && c === cursor.col) cls += active ? (st.mode === "insert" ? " cur bar" : " cur") : " sel";
-      if (cls) el.appendChild(h("span", { class: cls.trim() }, ch));
-      else el.appendChild(document.createTextNode(ch));
+      cls = cls.trim();
+      if (cls !== runCls) { flush(); runCls = cls; }
+      run += ch;
     }
+    flush();
     return el;
   }
 }

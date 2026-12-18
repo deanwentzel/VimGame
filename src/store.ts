@@ -31,7 +31,7 @@ export const AREAS: Area[] = ["settings", "progress", "stats", "srs", "ghosts", 
 
 export function defaultSettings(): Settings {
   return {
-    theme: "auto", fontFamily: "default", editorFontSize: 16, uiFontSize: 16, lineHeight: 1.5,
+    theme: "auto", fontFamily: "default", editorFontSize: 16, uiFontSize: 16, lineHeight: 1.5, syntaxHighlight: true,
     textSource: "code", codePreset: "mixed", languages: ["js", "ts", "python", "lua", "bash"],
     multiLine: false, typingAutoPairs: true, typeIndentation: false, testMode: "time", testLength: 30,
     punctuation: true, numbers: false, capitals: true, stopOnError: false, suddenDeath: false,

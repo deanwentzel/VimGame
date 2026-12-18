@@ -7,6 +7,8 @@ import { eventToToken, tokenize } from "./keys";
 import { isBlockedKey } from "./keycount";
 import { buildRegex, matchesInLine } from "./search";
 import { h } from "../ui/dom";
+import { settings } from "../app";
+import { highlightLines, langForFile } from "./highlight";
 
 export interface EditorOpts {
   rows?: number;                 // visible lines (default: fit content, 4..18)
@@ -132,6 +134,9 @@ export class Editor {
       try { searchRe = buildRegex(st, st.lastSearch.pattern).re; } catch { searchRe = null; }
     }
     const curLine = st.cursor.line;
+    // syntax colours: worked out from the top of the buffer so block comments carry over
+    const lang = settings().syntaxHighlight ? langForFile(st.filename, st.lines) : null;
+    const syn = lang ? highlightLines(st.lines.slice(0, top + rows), lang) : null;
     const rel = this.opts.relativeNumber ?? true;
     const frag = document.createDocumentFragment();
     const width = String(st.lines.length).length;
@@ -143,6 +148,8 @@ export class Editor {
       const lineEl = h("div", { class: `ed-line${i === curLine ? " cl" : ""}` }, h("span", { class: "gut" }, num.padStart(width, " ")));
       const n = Math.max(text.length, i === curLine ? st.cursor.col + 1 : 0, 1);
       const classes: string[] = new Array(n).fill("");
+      const toks = syn?.[i];
+      if (toks) for (let c = 0; c < text.length; c++) if (toks[c]) classes[c] = toks[c]!;
       if (searchRe) for (const m of matchesInLine(searchRe, text)) for (let c = m.start; c < Math.max(m.end, m.start + 1) && c < n; c++) classes[c] += " hl";
       if (sel) {
         for (let c = 0; c < n; c++) {

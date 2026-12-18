@@ -315,6 +315,8 @@ export interface Settings {
   editorFontSize: number;
   uiFontSize: number;
   lineHeight: number;
+  /** Colour code by language in editors, the workspace and code typing tests. */
+  syntaxHighlight: boolean;
   // typing
   textSource: TextSource;
   codePreset: CodePreset;
