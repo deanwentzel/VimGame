@@ -120,7 +120,10 @@ export class Editor {
 
   render(): void {
     const st = this.state;
-    const rows = this.opts.rows ?? Math.max(4, Math.min(18, st.lines.length + 1));
+    // Interactive editors get at least 8 rows (empty rows show "~" as in Vim), so the editor is a
+    // proper workspace and its height doesn't jump between short and long tasks.
+    const minRows = this.opts.interactive === false ? 4 : 8;
+    const rows = this.opts.rows ?? Math.max(minRows, Math.min(18, st.lines.length + 1));
     if (st.viewHeight !== rows) st.viewHeight = rows;
     const top = Math.max(0, Math.min(st.topLine, Math.max(0, st.lines.length - 1)));
     const sel = visualSelection(st);

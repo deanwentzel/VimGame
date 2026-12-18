@@ -30,7 +30,7 @@ export class TypingBox {
     this.area = h("div", {
       class: `typing-area caret-${opts.caret ?? "line"}`, tabindex: 0, role: "textbox",
       "aria-label": opts.label ?? "Typing test. Start typing to begin.", "aria-readonly": "false",
-      style: `max-height:${(opts.lines ?? 4) * 1.7}em;overflow:hidden`,
+      style: `--lines:${opts.lines ?? 4}`,
     });
     this.el = h("div", { class: "typing-wrap" }, this.area, h("div", { class: "typing-blur-msg" }, "Click here or press Tab to focus"));
     this.area.addEventListener("keydown", (e) => this.onKeyDown(e));

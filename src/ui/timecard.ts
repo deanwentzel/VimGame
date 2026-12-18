@@ -22,14 +22,14 @@ export function weekBars(): HTMLElement {
     }));
 }
 
-export function todayCard(): HTMLElement {
+export function todayCard(cls = ""): HTMLElement {
   const goal = settings().dailyGoal, min = todayMinutes();
   const days = store.data.stats.days;
   const streak = goal ? goalStreak({ ...days, [todayKey()]: { minutes: min, sessions: 0, bestWpm: 0 } }, goal) : 0;
   const best = goal ? Math.max(streak, bestGoalStreak(days, goal)) : 0;
   const areas = Object.entries(todayByArea()).filter(([, m]) => m >= 0.05).sort((a, b) => b[1] - a[1]) as [Activity, number][];
   const left = goal - min;
-  return h("div", { class: "card stack" },
+  return h("div", { class: `card stack${cls ? " " + cls : ""}` },
     h("div", { class: "row spread" }, h("h2", { style: "margin:0" }, "Today"), h("div", { class: "row" }, streak ? h("span", { class: "pill accent" }, `${streak}-day goal streak`) : null, achievementsPill())),
     h("div", { class: "row", style: "gap:0.6rem;align-items:baseline" }, h("span", { class: "big" }, fmtMinutes(min)), goal ? h("span", { class: "dim" }, `of ${goal} min goal`) : null),
     goal ? h("div", { class: "goal-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(goal), "aria-valuenow": String(Math.floor(min)) }, h("div", { style: `width:${Math.min(100, (min / goal) * 100)}%` })) : null,

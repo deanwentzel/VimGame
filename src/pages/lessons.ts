@@ -1,5 +1,6 @@
 import type { Page } from "../router";
-import { h, starsText } from "../ui/dom";
+import { h, starsText, keycaps } from "../ui/dom";
+import { icon } from "../ui/icons";
 import { TRACKS } from "../data/lessons";
 import { store } from "../app";
 import { isLessonUnlocked, isLessonComplete } from "../progress";
@@ -11,20 +12,27 @@ const page: Page = {
       h("p", null, "Eight tracks, from surviving your first :q to LazyVim and real-world edits. Each lesson has a short explanation, a demo, and tasks you solve in a real Vim-like editor.")));
     for (const t of TRACKS) {
       const done = t.lessons.filter((l) => isLessonComplete(l.id)).length;
-      root.append(h("section", { class: "stack", style: "margin-bottom:2rem" },
-        h("div", { class: "row spread" }, h("h2", { style: "margin:0" }, `${t.number}. ${t.title}`), h("span", { class: "dim" }, `${done}/${t.lessons.length} complete`)),
-        h("p", { class: "dim" }, t.description),
+      const pct = (done / Math.max(1, t.lessons.length)) * 100;
+      root.append(h("section", { class: "track" },
+        h("div", { class: "track-head" },
+          h("h2", null, h("span", { class: "track-no" }, String(t.number)), t.title),
+          h("div", { class: "track-progress" },
+            h("div", { class: "meter", role: "progressbar", "aria-label": `${t.title} progress`, "aria-valuemin": "0", "aria-valuemax": String(t.lessons.length), "aria-valuenow": String(done) }, h("i", { style: `width:${pct}%` })),
+            h("span", { class: done === t.lessons.length ? "good" : "dim" }, `${done}/${t.lessons.length}`))),
+        h("p", { class: "dim track-desc" }, t.description),
         h("div", { class: "grid" }, ...t.lessons.map((l, i) => {
           const unlocked = isLessonUnlocked(l.id);
           const lp = store.data.progress.lessons[l.id];
-          const card = h(unlocked ? "a" : "div", {
-            class: `card${unlocked ? " link" : " locked"}`, href: unlocked ? `#/lessons/${t.id}/${l.id}` : undefined,
-            "aria-label": `${l.title}${unlocked ? "" : " (locked)"}`,
+          const complete = !!lp?.completed;
+          return h(unlocked ? "a" : "div", {
+            class: `card lesson-card${unlocked ? " link" : " locked"}${complete ? " done" : ""}`, href: unlocked ? `#/lessons/${t.id}/${l.id}` : undefined,
+            "aria-label": `${l.title}${complete ? `, complete, ${lp.stars} stars` : unlocked ? "" : " (locked)"}`,
           },
-            h("div", { class: "row spread" }, h("span", { class: "pill" }, `${t.number}.${i + 1}`), lp?.completed ? h("span", { class: "stars", "aria-label": `${lp.stars} stars` }, starsText(lp.stars)) : unlocked ? null : h("span", { class: "dim" }, "🔒")),
-            h("h3", { style: "margin-top:0.5rem" }, l.title),
-            h("div", { class: "dim", style: "font-size:0.9rem" }, l.commandIds.slice(0, 8).map((id) => commandById(id)?.keys ?? id).join("  ")));
-          return card;
+            h("div", { class: "row spread" },
+              h("span", { class: `pill${complete ? " good" : ""}` }, complete ? icon("check") : null, `${t.number}.${i + 1}`),
+              complete ? h("span", { class: "stars", "aria-hidden": "true" }, starsText(lp.stars)) : unlocked ? null : h("span", { class: "dim lock" }, icon("lock"))),
+            h("h3", null, l.title),
+            h("div", { class: "lesson-keys" }, ...l.commandIds.slice(0, 6).map((id) => keycaps(commandById(id)?.keys.replace(/^[a-z]:/, "") ?? id))));
         }))));
     }
   },

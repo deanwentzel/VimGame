@@ -35,12 +35,27 @@ export class WorkspaceView {
   private whichTimer = 0;
   private showWhich = false;
   private notice = "";
+  /** Text rows that fit in the window area. The box grows with the browser window (CSS), so this is
+   *  measured after layout and on every resize; 22 until the first measurement. */
+  private rows = 22;
 
   constructor(public ws: Workspace, private opts: WsViewOpts = {}) {
     this.el = h("div", { class: "ws", tabindex: 0, role: "application", "aria-label": "LazyVim workspace. Press keys to use it." });
     this.el.addEventListener("keydown", (e) => this.onKeyDown(e));
     this.el.addEventListener("mousedown", (e) => { e.preventDefault(); this.el.focus(); });
     this.render();
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { if (this.measure()) this.render(); }).observe(this.el);
+  }
+
+  /** Re-measure how many rows fit; true when that changed. */
+  private measure(): boolean {
+    const wins = this.el.querySelector<HTMLElement>(".ws-wins");
+    const lineH = parseFloat(getComputedStyle(this.el).fontSize) * 1.45;
+    if (!wins || !wins.clientHeight || !lineH) return false;
+    const rows = Math.max(8, Math.floor(wins.clientHeight / lineH));
+    if (rows === this.rows) return false;
+    this.rows = rows;
+    return true;
   }
 
   setWorkspace(ws: Workspace): void { this.ws = ws; this.showWhich = false; this.render(); }
@@ -81,7 +96,7 @@ export class WorkspaceView {
       const e = ws.explorer;
       const rows = explorerRows(ws);
       const ci = Math.max(0, rows.findIndex((r) => r.path === e.cursor));
-      const maxRows = 22;
+      const maxRows = this.rows - 1; // minus the title row
       const start = Math.max(0, Math.min(ci - Math.floor(maxRows / 2), rows.length - maxRows));
       explorer = h("div", { class: `ws-explorer${ws.focus === "explorer" ? " focused" : ""}` },
         h("div", { class: "ex-title" }, e.filtering || e.filter ? `/ ${e.filter}${e.filtering ? "▏" : ""}` : `  ${ws.name}${e.root ? "/" + e.root : ""}`),
@@ -100,7 +115,7 @@ export class WorkspaceView {
       const st = buf.state;
       const cursor = isCur ? st.cursor : win.cursor;
       const box = h("div", { class: `ws-win${isCur ? " cur" : ""}`, style: `left:${r.x * 100}%;top:${r.y * 100}%;width:${r.w * 100}%;height:${r.h * 100}%` });
-      const visible = Math.max(3, Math.floor(r.h * 22) - 1);
+      const visible = Math.max(3, Math.floor(r.h * this.rows) - 1);
       const top = Math.max(0, Math.min(cursor.line - Math.floor(visible / 2), st.lines.length - visible));
       for (let i = top; i < Math.min(st.lines.length, top + visible); i++) box.appendChild(this.line(st, i, cursor, isCur && ws.focus === "window"));
       box.appendChild(h("div", { class: "wbar" }, (buf.path || "[No Name]") + (st.modified ? " [+]" : "")));

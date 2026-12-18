@@ -3,6 +3,7 @@
 import { h } from "./dom";
 import { store } from "../app";
 import { ACHIEVEMENTS } from "../achievements";
+import { icon } from "./icons";
 
 export function achievementsSection(): HTMLElement {
   const have = store.data.meta.achievements ?? {};
@@ -21,5 +22,5 @@ export function achievementsSection(): HTMLElement {
 export function achievementsPill(): HTMLElement {
   const have = store.data.meta.achievements ?? {};
   const n = ACHIEVEMENTS.filter((a) => have[a.id]).length;
-  return h("a", { class: "pill", href: "#/stats", title: "See all achievements on the Stats page" }, `🏆 ${n} / ${ACHIEVEMENTS.length} achievements`);
+  return h("a", { class: "pill", href: "#/stats", title: "See all achievements on the Stats page" }, icon("trophy"), `${n} / ${ACHIEVEMENTS.length} achievements`);
 }

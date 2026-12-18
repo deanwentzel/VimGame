@@ -21,6 +21,7 @@ export function applyTheme(): void {
   for (const [k, v] of Object.entries(theme.vars)) root.style.setProperty(k, v);
   root.dataset["theme"] = theme.id;
   root.style.colorScheme = theme.dark ? "dark" : "light";
+  root.classList.toggle("theme-light", !theme.dark);
   root.style.setProperty("--ui-font-size", `${s.uiFontSize}px`);
   root.style.setProperty("--editor-font-size", `${s.editorFontSize}px`);
   root.style.setProperty("--editor-line-height", String(s.lineHeight));

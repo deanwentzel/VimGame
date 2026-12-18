@@ -39,13 +39,22 @@ export function generateText(seed: number, approxChars: number, override?: { sou
   }
 }
 
+/** How many lines of text fit between the top of `holder` and the bottom of the window, so the
+ *  typing panel uses the screen instead of leaving it empty. Clamped to [min, max]. */
+function fitTypingLines(holder: HTMLElement, editorFontSize: number, [min, max]: [number, number]): number {
+  const linePx = editorFontSize * 1.6 * 1.7;
+  const top = holder.getBoundingClientRect().top + window.scrollY;
+  const free = window.innerHeight - top - 120; // panel padding + breathing room at the bottom
+  return Math.max(min, Math.min(max, Math.floor(free / linePx)));
+}
+
 const page: Page = {
   mount({ root, query }) {
     const symbols = query.get("symbols") === "1";
     let cleanup = () => {};
     const bar = h("div", { class: "stack no-print" });
     const live = h("div", { class: "live-stats", "aria-live": "off" });
-    const holder = h("div");
+    const holder = h("div", { class: "typing-main" });
     const resultsEl = h("div");
     mount(root, h("div", { class: "row spread" }, h("h1", null, symbols ? "Symbols warm-up" : "Typing test"), h("span", { class: "dim" }, "Esc or Alt+R restarts")), bar, live, holder, resultsEl);
 
@@ -104,7 +113,7 @@ const page: Page = {
         stopOnError: s.stopOnError, suddenDeath: s.suddenDeath, allowBackspace: s.allowBackspace,
         autoPairs: code && s.typingAutoPairs, autoIndent: !s.typeIndentation,
       }, {
-        caret: s.caretStyle, lines: s.multiLine && code ? 7 : 4,
+        caret: s.caretStyle, lines: fitTypingLines(holder, s.editorFontSize, s.multiLine && code ? [5, 10] : [3, 6]),
         onStart: () => {
           if (timed) {
             endAt = performance.now() + seconds * 1000;

@@ -1,5 +1,6 @@
 import type { Page } from "../router";
 import { h } from "../ui/dom";
+import { icon, type IconName } from "../ui/icons";
 import { store } from "../app";
 import { dailyStreak } from "./home";
 import { todayKey } from "../rng";
@@ -19,15 +20,26 @@ export const GAMES: [string, string, string][] = [
   ["ghost", "Ghost race", "Race a replay of your own best run on the same passage."],
 ];
 
+const ICON: Record<string, IconName> = {
+  daily: "calendar", snake: "snake", bughunt: "bug", jumphunt: "crosshair", search: "search", objdrop: "drop",
+  dotgolf: "flag", registers: "clipboard", shooter: "ship", "shooter-vim": "shield", overflow: "layers", ghost: "ghost",
+};
+
 const page: Page = {
   mount({ root }) {
     const g = store.data.stats.games;
     const today = store.data.stats.daily[todayKey()];
-    root.append(h("h1", null, "Games"), h("div", { class: "grid" }, ...GAMES.map(([id, title, desc]) =>
-      h("a", { class: "card link", href: `#/games/${id}` }, h("h3", null, title), h("p", { class: "dim", style: "margin:0 0 0.4rem" }, desc),
-        h("div", { class: "row" },
-          id === "daily" ? h("span", { class: "pill" }, today?.done ? `today: ${today.score}` : "not played today") : g[id] ? h("span", { class: "pill" }, `best ${g[id]!.best}`) : h("span", { class: "pill" }, "not played"),
-          id === "daily" && dailyStreak() ? h("span", { class: "pill accent" }, `${dailyStreak()}-day streak`) : null)))));
+    const streak = dailyStreak();
+    root.append(
+      h("div", { class: "hero" }, h("h1", null, "Games"),
+        h("p", null, "Short rounds that drill motions, text objects, registers and typing. Each keeps a high score per difficulty.")),
+      h("div", { class: "grid" }, ...GAMES.map(([id, title, desc]) =>
+        h("a", { class: `card link${id === "daily" ? " featured" : ""}`, href: `#/games/${id}` },
+          h("div", { class: "card-title" }, h("span", { class: "icon-tile" }, icon(ICON[id] ?? "target")), h("h3", null, title)),
+          h("p", { class: "dim", style: "margin:0" }, desc),
+          h("div", { class: "row card-foot" },
+            id === "daily" ? h("span", { class: `pill${today?.done ? " good" : ""}` }, today?.done ? `today: ${today.score}` : "not played today") : g[id] ? h("span", { class: "pill accent" }, icon("trophy"), `best ${g[id]!.best}`) : h("span", { class: "pill" }, "not played"),
+            id === "daily" && streak ? h("span", { class: "pill accent" }, `${streak}-day streak`) : null)))));
   },
 };
 export default page;

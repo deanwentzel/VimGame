@@ -8,7 +8,7 @@ export class Board {
   private prev: string[] = [];
 
   constructor(readonly w: number, readonly hgt: number, label: string) {
-    this.el = h("div", { class: "grid-board", role: "img", "aria-label": label, style: `--cols:${w}` });
+    this.el = h("div", { class: "grid-board", role: "img", "aria-label": label, style: `--cols:${w};--rows:${hgt}` });
     for (let i = 0; i < w * hgt; i++) {
       const c = h("span", { class: "gc" });
       this.cells.push(c);
